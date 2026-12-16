@@ -957,7 +957,9 @@
       "installed": "Fumaresia ya está instalado en este dispositivo.",
       "iosDesc": "En iPhone, la instalación se hace desde Safari.",
       "iosSteps": "Toca Compartir > Añadir a pantalla de inicio.",
-      "browserSteps": "Usa el menú del navegador y elige Instalar aplicación o Añadir a pantalla de inicio."
+      "browserSteps": "En Chrome o Edge, abre el menú del navegador y elige Instalar aplicación.",
+      "safariMacSteps": "En Safari para Mac, usa Archivo > Añadir al Dock.",
+      "firefoxSteps": "Firefox no instala PWA en un ordenador. Usa Chrome, Edge o Safari."
     }
   },
   "units": {
@@ -1870,6 +1872,7 @@
     "issueBattery12v": "Batería 12 V baja: {voltage}",
     "staleBar": "Sin contacto con el coche {time}",
     "notConnected": "No conectado",
-    "connecting": "Conectando"
+    "connecting": "Conectando",
+    "timeUndefined": "Indefinido"
   }
 }

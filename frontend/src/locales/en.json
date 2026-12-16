@@ -957,7 +957,9 @@
       "installed": "Fumaresia is already installed on this device.",
       "iosDesc": "On iPhone, installation is done from Safari.",
       "iosSteps": "Tap Share > Add to Home Screen.",
-      "browserSteps": "Use the browser menu and choose Install app or Add to Home screen."
+      "browserSteps": "In Chrome or Edge, open the browser menu and choose Install app.",
+      "safariMacSteps": "On Mac Safari, use File > Add to Dock.",
+      "firefoxSteps": "Firefox does not install PWAs on a computer. Use Chrome, Edge or Safari."
     }
   },
   "units": {
@@ -1870,6 +1872,7 @@
     "issueBattery12v": "12 V battery low: {voltage}",
     "staleBar": "No contact with the car {time}",
     "notConnected": "Not connected",
-    "connecting": "Connecting"
+    "connecting": "Connecting",
+    "timeUndefined": "Undefined"
   }
 }

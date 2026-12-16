@@ -16,6 +16,7 @@ import {
   type ChargingPlanChargerType,
 } from '@/services/chargingPlanApi'
 import { maintenanceApi, type MaintenanceItem } from '@/services/maintenanceApi'
+import { mapApi } from '@/services/mapApi'
 import { vehicleApi, type ChargeSession, type DailyStat } from '@/services/vehicleApi'
 import { chargingPowerKw, homeMode, secondsLeft, type HomeMode } from '@/utils/homeMode'
 import { RANGE_MODEL, auxPowerKw, rangeCalibration, rangeEstimates } from '@/utils/rangeModel'
@@ -52,6 +53,7 @@ const planHistory = ref<ChargingPlan[]>([])
 const chargeSession = ref<ChargeSession | null>(null)
 const maintenance = ref<MaintenanceItem[]>([])
 const dailyStats = ref<DailyStat[]>([])
+const nearestStationPowerKw = ref<number | null>(null)
 
 function savedText(key: string, fallback: string): string {
   try {
@@ -163,7 +165,13 @@ const modeIcon = computed(() => {
   }
 })
 const power = computed(() => (status.value ? chargingPowerKw(status.value) : null))
-const chargerType = computed<ChargingPlanChargerType>(() => chargerTypeForPower(power.value ?? 0))
+const effectivePowerKw = computed(
+  () =>
+    power.value ?? (status.value?.chargerConnected === true ? nearestStationPowerKw.value : null),
+)
+const chargerType = computed<ChargingPlanChargerType>(() =>
+  chargerTypeForPower(effectivePowerKw.value ?? 0),
+)
 const auxKw = computed(() => (status.value ? auxPowerKw(status.value) : 0.45))
 const calibration = computed(() => rangeCalibration(dailyStats.value, auxKw.value))
 const estimates = computed(() =>
@@ -218,8 +226,14 @@ const chargingPowerLabel = computed(() => {
   if (!car) return ''
   if (power.value !== null) return kilowatts(power.value)
   if (car.chargerConnected !== true) return t('home.notConnected')
+  if (nearestStationPowerKw.value !== null) return kilowatts(nearestStationPowerKw.value, true)
   return t('home.connecting')
 })
+const timeEstimateLabel = computed(() =>
+  effectivePowerKw.value === null
+    ? t('home.timeUndefined')
+    : formatDurationMs(chargingEstimate.value.timeMinutes * 60_000, t),
+)
 const chargingEstimate = computed(() =>
   estimateCharging(status.value?.evSocPercent ?? 0, {
     activationFee: toNumber(activationFeeText.value),
@@ -227,7 +241,7 @@ const chargingEstimate = computed(() =>
     idlePricePerMinute: toNumber(idlePriceText.value),
     graceMinutes: toNumber(graceMinutesText.value, 15),
     targetSocPercent: planTarget.value,
-    powerKw: currentPowerKw(),
+    powerKw: effectivePowerKw.value ?? 0.1,
   }),
 )
 const finishedPlans = computed(() => planHistory.value.filter((plan) => plan.endedAt !== null))
@@ -336,9 +350,54 @@ async function fetchStatus() {
   if (!vin.value) return
   try {
     await store.fetchStatus(vin.value)
+    maybeFetchStationPower()
   } catch {
     // The store keeps the last known state on screen when the server cannot be reached.
   }
+}
+
+function distanceKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
+  const toRad = (degrees: number) => (degrees * Math.PI) / 180
+  const dLat = toRad(lat2 - lat1)
+  const dLon = toRad(lon2 - lon1)
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2
+  return 6371 * 2 * Math.asin(Math.sqrt(a))
+}
+
+let lastStationLookupAt = 0
+let stationLookupInFlight = false
+
+async function fetchNearestStationPower(lat: number, lon: number) {
+  try {
+    const stations = await mapApi.chargingStations(lat, lon, 5, 0, 0)
+    const nearest = stations
+      .map((station) => ({
+        distance: distanceKm(lat, lon, station.latitude, station.longitude),
+        power: Math.max(0, ...station.connectors.map((connector) => connector.powerKw ?? 0)),
+      }))
+      .filter((item) => item.power > 0)
+      .sort((a, b) => a.distance - b.distance)[0]
+    nearestStationPowerKw.value = nearest?.power ?? null
+  } catch {
+    nearestStationPowerKw.value = null
+  }
+}
+
+function maybeFetchStationPower() {
+  const car = status.value
+  if (!car || car.chargerConnected !== true || power.value !== null) {
+    nearestStationPowerKw.value = null
+    return
+  }
+  if (car.latitude === null || car.longitude === null || stationLookupInFlight) return
+  if (Date.now() - lastStationLookupAt < 60_000) return
+  lastStationLookupAt = Date.now()
+  stationLookupInFlight = true
+  void fetchNearestStationPower(car.latitude, car.longitude).finally(() => {
+    stationLookupInFlight = false
+  })
 }
 
 async function fetchChargeSession() {
@@ -456,6 +515,16 @@ watch(vin, () => {
   void fetchStats()
 })
 
+watch(
+  [
+    power,
+    () => status.value?.chargerConnected,
+    () => status.value?.latitude,
+    () => status.value?.longitude,
+  ],
+  () => maybeFetchStationPower(),
+)
+
 watch(mode, (current, previous) => {
   if (current === 'charging' && previous !== 'charging') {
     targetTouched.value = false
@@ -486,7 +555,7 @@ function toNumber(text: string, fallback = 0): number {
 }
 
 function currentPowerKw(): number {
-  return power.value ?? 7.4
+  return effectivePowerKw.value ?? 0
 }
 
 function secondsFor(alert: SafetyAlert): number {
@@ -509,8 +578,8 @@ function voltage(value: number | null): string {
   return value === null ? t('home.unknown') : `${formatNumber(value, 1)} V`
 }
 
-function kilowatts(value: number | null): string {
-  return value === null ? t('home.unknown') : `${formatNumber(value, 1)} kW`
+function kilowatts(value: number | null, estimated = false): string {
+  return value === null ? t('home.unknown') : `${estimated ? '~' : ''}${formatNumber(value, 1)} kW`
 }
 
 function kilowattHours(value: number, decimals = 1): string {
@@ -774,6 +843,18 @@ async function applyPlan() {
             </li>
           </ul>
         </section>
+
+        <div v-if="mode === 'charging'" class="home-actions">
+          <button
+            type="button"
+            class="btn btn-danger"
+            :disabled="store.anySending"
+            @click="stopCharging"
+          >
+            <font-awesome-icon icon="plug" />
+            {{ t('home.stopCharging') }}
+          </button>
+        </div>
       </section>
 
       <section v-else-if="activeTab === 'charge'" class="home-tab">
@@ -875,7 +956,7 @@ async function applyPlan() {
             </div>
             <div class="home-stat">
               <span>{{ t('home.timeEstimate') }}</span>
-              <strong>{{ formatDurationMs(chargingEstimate.timeMinutes * 60_000, t) }}</strong>
+              <strong>{{ timeEstimateLabel }}</strong>
             </div>
             <div class="home-stat">
               <span>{{ t('home.activationFee') }}</span>

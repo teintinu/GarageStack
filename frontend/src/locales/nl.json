@@ -957,7 +957,9 @@
       "installed": "Fumaresia is al geïnstalleerd op dit apparaat.",
       "iosDesc": "Op de iPhone gaat installeren via Safari.",
       "iosSteps": "Tik op Delen > Zet op beginscherm.",
-      "browserSteps": "Gebruik het browsermenu en kies App installeren of Op beginscherm zetten."
+      "browserSteps": "Open in Chrome of Edge het browsermenu en kies App installeren.",
+      "safariMacSteps": "Gebruik op Safari voor Mac Bestand > Aan Dock toevoegen.",
+      "firefoxSteps": "Firefox installeert geen PWA op een computer. Gebruik Chrome, Edge of Safari."
     }
   },
   "units": {
@@ -1870,6 +1872,7 @@
     "issueBattery12v": "12 V-accu laag: {voltage}",
     "staleBar": "Geen contact met de auto {time}",
     "notConnected": "Niet aangesloten",
-    "connecting": "Verbinden"
+    "connecting": "Verbinden",
+    "timeUndefined": "Onbekend"
   }
 }

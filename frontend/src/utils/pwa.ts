@@ -23,3 +23,22 @@ export function isIosDevice(): boolean {
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
   )
 }
+
+/** Safari on a Mac, where install lives under File > Add to Dock instead of a prompt. */
+export function isMacSafari(): boolean {
+  if (typeof navigator === 'undefined') return false
+  return (
+    /Macintosh/.test(navigator.userAgent) &&
+    /Safari/.test(navigator.userAgent) &&
+    !/Chrome|Chromium|Edg|OPR|Firefox|FxiOS/.test(navigator.userAgent)
+  )
+}
+
+/** Desktop Firefox, which does not install PWAs on a computer at all. */
+export function isFirefoxDesktop(): boolean {
+  if (typeof navigator === 'undefined') return false
+  return (
+    /Firefox/.test(navigator.userAgent) &&
+    !/Android|iPhone|iPad|iPod|FxiOS/.test(navigator.userAgent)
+  )
+}
