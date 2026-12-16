@@ -196,4 +196,27 @@ public class MaintenanceValidationTests
     {
         Assert.Equal("maintenance.odometerNegative", LastServiceRule(null, -1));
     }
+
+    // A date input sends a zone-less date; PostgreSQL only accepts UTC for timestamptz.
+    [Fact]
+    public void NormalizeServiceDate_DateOnlyFromBrowser_BecomesUtcMidnight()
+    {
+        var input = new DateTime(2026, 12, 8, 0, 0, 0, DateTimeKind.Unspecified);
+
+        var normalized = MaintenanceEndpoints.NormalizeServiceDate(input);
+
+        Assert.Equal(DateTimeKind.Utc, normalized.Kind);
+        Assert.Equal(new DateTime(2026, 12, 8, 0, 0, 0, DateTimeKind.Utc), normalized);
+    }
+
+    [Fact]
+    public void NormalizeServiceDate_ExplicitOffset_IsConvertedToUtc()
+    {
+        var input = new DateTimeOffset(2026, 12, 8, 12, 0, 0, TimeSpan.FromHours(-3)).UtcDateTime;
+
+        var normalized = MaintenanceEndpoints.NormalizeServiceDate(input);
+
+        Assert.Equal(DateTimeKind.Utc, normalized.Kind);
+        Assert.Equal(new DateTime(2026, 12, 8, 15, 0, 0, DateTimeKind.Utc), normalized);
+    }
 }

@@ -918,8 +918,12 @@ async function applyPlan() {
               <input v-model="graceMinutesText" type="text" inputmode="numeric" />
             </label>
           </div>
-          <fieldset class="home-plan">
-            <legend>{{ t('home.target') }}</legend>
+        </section>
+
+        <section class="card home-forecast">
+          <h2>{{ t('home.forecastTitle', { target: planTarget }) }}</h2>
+          <div class="home-plan__row">
+            <span class="home-plan__label">{{ t('home.target') }}</span>
             <div class="home-plan__targets">
               <button
                 type="button"
@@ -944,11 +948,7 @@ async function applyPlan() {
               <input v-model="planAutoStop" type="checkbox" :disabled="planTarget === 100" />
               <span>{{ t('home.autoStop', { target: planTarget }) }}</span>
             </label>
-          </fieldset>
-        </section>
-
-        <section class="card">
-          <h2>{{ t('home.forecastTitle', { target: planTarget }) }}</h2>
+          </div>
           <div class="home-grid home-grid--2">
             <div class="home-stat">
               <span>{{ t('home.energyNeeded') }}</span>

@@ -35,8 +35,9 @@ public static class MaintenanceEndpoints
         {
             var vehicle = httpContext.ResolvedVehicle();
 
+            var lastServiceDate = NormalizeServiceDate(req.LastServiceDate);
             if ((ValidateItem(req.Name, req.Notes, req.IntervalKm, req.IntervalMonths)
-                    ?? ValidateService(req.LastServiceDate, req.LastServiceOdometerKm, clock.GetUtcNow().UtcDateTime)) is { } error)
+                    ?? ValidateService(lastServiceDate, req.LastServiceOdometerKm, clock.GetUtcNow().UtcDateTime)) is { } error)
                 return ApiProblems.BadRequest(error);
 
             var item = await maintenance.AddAsync(new MaintenanceItem
@@ -46,7 +47,7 @@ public static class MaintenanceEndpoints
                 Notes = req.Notes,
                 IntervalKm = req.IntervalKm,
                 IntervalMonths = req.IntervalMonths,
-                LastServiceDate = req.LastServiceDate,
+                LastServiceDate = lastServiceDate,
                 LastServiceOdometerKm = req.LastServiceOdometerKm,
             }, ct);
 
@@ -108,12 +109,13 @@ public static class MaintenanceEndpoints
         {
             var vehicle = httpContext.ResolvedVehicle();
 
-            if (ValidateLogEntry(req.PerformedAt, req.OdometerKm, req.Notes, req.Cost, clock.GetUtcNow().UtcDateTime) is { } error)
+            var performedAt = NormalizeServiceDate(req.PerformedAt);
+            if (ValidateLogEntry(performedAt, req.OdometerKm, req.Notes, req.Cost, clock.GetUtcNow().UtcDateTime) is { } error)
                 return ApiProblems.BadRequest(error);
 
             var logged = await maintenance.LogServiceAsync(vehicle.Id, id, new MaintenanceLogEntry
             {
-                PerformedAt = req.PerformedAt,
+                PerformedAt = performedAt,
                 OdometerKm = req.OdometerKm,
                 Notes = req.Notes,
                 Cost = req.Cost,
@@ -171,6 +173,18 @@ public static class MaintenanceEndpoints
             return new("maintenance.intervalMonthsOutOfRange", "Time interval must be between 1 and 120 months");
         return null;
     }
+
+    /// <summary>
+    /// A browser's date input sends a date without a zone; Npgsql needs UTC for timestamptz.
+    /// Date-only service records are kept at UTC midnight, and an explicit offset is converted.
+    /// </summary>
+    internal static DateTime NormalizeServiceDate(DateTime value) =>
+        value.Kind == DateTimeKind.Unspecified
+            ? DateTime.SpecifyKind(value, DateTimeKind.Utc)
+            : value.ToUniversalTime();
+
+    internal static DateTime? NormalizeServiceDate(DateTime? value) =>
+        value is { } date ? NormalizeServiceDate(date) : null;
 
     internal static ValidationError? ValidateLogEntry(DateTime performedAt, double? odometerKm, string? notes, decimal? cost, DateTime now) =>
         ValidateService(performedAt, odometerKm, now) ?? NotesError(notes) ?? CostError(cost);
