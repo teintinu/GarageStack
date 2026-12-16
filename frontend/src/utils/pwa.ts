@@ -14,3 +14,12 @@ export function isIosHomeScreenApp(): boolean {
 export function isInstalledApp(): boolean {
   return window.matchMedia?.(INSTALLED_APP_QUERY).matches === true || isIosHomeScreenApp()
 }
+
+/** iPhone and iPad, where install is the Safari share menu instead of a browser prompt. */
+export function isIosDevice(): boolean {
+  if (typeof navigator === 'undefined') return false
+  return (
+    /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  )
+}

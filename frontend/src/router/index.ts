@@ -32,6 +32,12 @@ const router = createRouter({
     },
     {
       path: '/',
+      name: 'home',
+      component: () => import('@/views/FumaresiaHomeView.vue'),
+      meta: { titleKey: 'nav.home' },
+    },
+    {
+      path: '/dashboard',
       name: 'dashboard',
       component: () => import('@/views/DashboardView.vue'),
       // The map card's first raster tile is the dashboard's largest paint.
@@ -98,7 +104,7 @@ const router = createRouter({
       // on an empty page.
       path: '/:pathMatch(.*)*',
       name: 'notFound',
-      redirect: { name: 'dashboard' },
+      redirect: { name: 'home' },
     },
   ],
   // No scrollBehavior: the scroll container is the main content element, not the window, so
@@ -155,7 +161,7 @@ router.beforeEach(async (to) => {
 
   if (isPublic) {
     if (to.name === 'login' && auth.isAuthenticated) {
-      return { name: 'dashboard' }
+      return { name: 'home' }
     }
     return true
   }

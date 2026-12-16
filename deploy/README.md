@@ -1,0 +1,61 @@
+# Deploy do GarageStack no cluster teintinu-net
+
+Arquivos:
+
+- `kubernetes.yaml`: namespace, ConfigMaps, PVCs, Postgres, Mosquitto, gateway SAIC, API, Worker,
+  frontend, Ingress e certificado Let's Encrypt.
+- `deploy-k8s.sh`: gera o Secret `garagestack-secrets`, aplica o manifesto, reinicia os workloads
+  que leem o Secret, republica o registro DNS e mostra o estado final.
+- `seed-maintenance.sh`: cria os itens de manutenção do manual da MG4 Urban via API.
+- `build-api-image.sh`: publica a API localmente, monta a imagem `garagestack-api:teintinu` e
+  importa no containerd dos dois nós.
+- `build-frontend-image.sh`: gera o PWA e a imagem `garagestack-frontend:teintinu`, importando
+  também nos dois nós.
+
+## Configuração
+
+Valores de configuração podem ficar em `deploy/.env.production` ou no `.env` da raiz; o script lê
+primeiro o `deploy/.env.production`. Segredos obrigatórios:
+
+- `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`
+- `SAIC_USER`, `SAIC_PASSWORD`
+- `MOBILE_DEVICE_TOKEN` (token `gsd_...` do app iPhone)
+- opcionais: `OPENCHARGEMAP_API_KEY`, `ABRP_USER_TOKEN`, `BATTERY_CAPACITY_MAPPING`
+
+`OIDC_ALLOWED_EMAILS` é preenchido com o e-mail autorizado (padrão o do proprietário).
+
+## Deploy normal
+
+```bash
+./deploy/deploy-k8s.sh
+```
+
+## Depois de mudar código do backend
+
+O manifesto usa a imagem local `garagestack-api:teintinu`. Depois de alterar a API:
+
+```bash
+./deploy/build-api-image.sh
+./deploy/deploy-k8s.sh
+```
+
+O build importa a imagem nos dois nós (control plane e worker); sem isso o pod pode ficar em
+`ErrImagePull` quando o agendador escolhe o nó que não tem a imagem. A API roda as migrações do
+banco ao iniciar.
+
+Depois de mudar o frontend/PWA:
+
+```bash
+./deploy/build-frontend-image.sh
+./deploy/deploy-k8s.sh
+```
+
+## Itens de manutenção do manual
+
+```bash
+./deploy/seed-maintenance.sh
+```
+
+O script usa o token de dispositivo e a API pública. Itens já existentes pelo nome são ignorados.
+Ele grava a data e o odômetro atuais como último serviço; ajuste a última revisão real no
+GarageStack quando tiver os dados da concessionária.

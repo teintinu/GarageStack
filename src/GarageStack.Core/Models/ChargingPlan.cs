@@ -1,0 +1,45 @@
+namespace GarageStack.Core.Models;
+
+/// <summary>
+/// A charging plan made from the iPhone app: the target state of charge and the price inputs the
+/// app uses to show the cost. The Worker/API also stops the charge at the target when AutoStop is
+/// on. Once charging ends the row becomes a small history entry with the energy and cost totals.
+/// </summary>
+public class ChargingPlan
+{
+    public long Id { get; set; }
+    public int VehicleId { get; set; }
+    public Vehicle Vehicle { get; set; } = null!;
+
+    public DateTime StartedAt { get; set; }
+    public DateTime? ChargingStartedAt { get; set; }
+    public DateTime? EndedAt { get; set; }
+
+    public double StartSocPercent { get; set; }
+    public double TargetSocPercent { get; set; } = 80;
+    public bool AutoStop { get; set; } = true;
+    /// <summary>"fast" (above 11 kW) or "slow".</summary>
+    public string ChargerType { get; set; } = "fast";
+    public double StartPowerKw { get; set; }
+
+    public double ActivationFee { get; set; }
+    public double PricePerKwh { get; set; }
+    public double IdlePricePerMinute { get; set; }
+    public int IdleGraceMinutes { get; set; } = 15;
+
+    public double? FinalSocPercent { get; set; }
+    public double? EnergyKwh { get; set; }
+    public double? TotalCost { get; set; }
+    public bool TargetReached { get; set; }
+    public string? StopReason { get; set; }
+
+    public DateTime UpdatedAt { get; set; }
+}
+
+public static class ChargingPlanLimits
+{
+    public const double UsableBatteryKwh = 53.9;
+    public const double SlowChargingMaxKw = 11;
+    public const int MaxHistory = 50;
+    public const int StopReasonMaxLength = 24;
+}

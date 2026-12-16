@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261211203947_AddAutoLockRules";
+    public override string LastMigrationId => "20261216170158_AddChargingPlans";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -184,6 +184,81 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("VehicleId");
 
                 b.ToTable("AutoLockRules");
+            });
+
+        modelBuilder.Entity("GarageStack.Core.Models.ChargingPlan", b =>
+            {
+                var id = b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<double>("ActivationFee")
+                    .HasColumnType("double precision");
+
+                b.Property<bool>("AutoStop")
+                    .HasColumnType("boolean");
+
+                b.Property<string>("ChargerType")
+                    .IsRequired()
+                    .HasMaxLength(8)
+                    .HasColumnType("character varying(8)");
+
+                b.Property<DateTime?>("ChargingStartedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTime?>("EndedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<double?>("EnergyKwh")
+                    .HasColumnType("double precision");
+
+                b.Property<double?>("FinalSocPercent")
+                    .HasColumnType("double precision");
+
+                b.Property<int>("IdleGraceMinutes")
+                    .HasColumnType("integer");
+
+                b.Property<double>("IdlePricePerMinute")
+                    .HasColumnType("double precision");
+
+                b.Property<double>("PricePerKwh")
+                    .HasColumnType("double precision");
+
+                b.Property<double>("StartPowerKw")
+                    .HasColumnType("double precision");
+
+                b.Property<double>("StartSocPercent")
+                    .HasColumnType("double precision");
+
+                b.Property<DateTime>("StartedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("StopReason")
+                    .HasMaxLength(24)
+                    .HasColumnType("character varying(24)");
+
+                b.Property<bool>("TargetReached")
+                    .HasColumnType("boolean");
+
+                b.Property<double>("TargetSocPercent")
+                    .HasColumnType("double precision");
+
+                b.Property<double?>("TotalCost")
+                    .HasColumnType("double precision");
+
+                b.Property<DateTime>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("VehicleId")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("VehicleId", "EndedAt");
+
+                b.ToTable("ChargingPlans");
             });
 
         modelBuilder.Entity("GarageStack.Core.Models.ClimateRun", b =>
@@ -1420,6 +1495,17 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("GarageStack.Core.Models.AutoLockRule", "VehicleId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
+            });
+
+        modelBuilder.Entity("GarageStack.Core.Models.ChargingPlan", b =>
+            {
+                b.HasOne("GarageStack.Core.Models.Vehicle", "Vehicle")
+                    .WithMany()
+                    .HasForeignKey("VehicleId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Vehicle");
             });
 
         modelBuilder.Entity("GarageStack.Core.Models.ClimateRun", b =>

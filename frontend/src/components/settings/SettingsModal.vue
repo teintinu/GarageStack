@@ -25,6 +25,7 @@ import ApiTokenSettings from './ApiTokenSettings.vue'
 import CalendarFeedSetting from './CalendarFeedSetting.vue'
 import PhoneGpsSettings from './PhoneGpsSettings.vue'
 import DeviceSettings from './DeviceSettings.vue'
+import PwaInstallSetting from './PwaInstallSetting.vue'
 import { apiUrl } from '@/services/apiCore'
 import { useConnection } from '@/composables/useConnection'
 import type { SettingsTab } from '@/composables/useSettingsDialog'
@@ -181,6 +182,7 @@ const languageOptions = [
         </SettingsSection>
 
         <DeviceSettings />
+        <PwaInstallSetting />
 
         <SettingsSection :title="t('settings.units.title')">
           <div class="settings-toggles">

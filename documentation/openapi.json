@@ -6085,6 +6085,388 @@
         ]
       }
     },
+    "/api/vehicles/{vin}/safety": {
+      "get": {
+        "tags": [
+          "Safety"
+        ],
+        "summary": "List open safety alerts for the iPhone app (heating, unlocked while parked, dipped beam off while driving)",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SafetyAlertDto"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "401": {
+            "description": "Not signed in, or the API token is unknown or revoked."
+          },
+          "429": {
+            "description": "Too many requests from this address; wait a minute and try again."
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "x-badges": [
+          {
+            "name": "Read-only token"
+          }
+        ]
+      }
+    },
+    "/api/vehicles/{vin}/safety/{alertId}/cancel": {
+      "post": {
+        "tags": [
+          "Safety"
+        ],
+        "summary": "Cancel a pending safety action or dismiss a notice; the rule waits for the condition to clear",
+        "parameters": [
+          {
+            "name": "alertId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "401": {
+            "description": "Not signed in, or the API token is unknown or revoked."
+          },
+          "403": {
+            "description": "`token.readOnly`: An API token can only read; sign in to change anything.\n\n`csrf.originNotAllowed`: sent from a page on an address that is not CORS_ORIGIN.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "title": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "status": {
+                      "type": [
+                        "null",
+                        "integer"
+                      ],
+                      "format": "int32"
+                    },
+                    "detail": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "instance": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Why, as a code that stays the same between releases, such as trip.changed. detail says it in English."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests from this address; wait a minute and try again."
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/api/vehicles/{vin}/charging-plans": {
+      "get": {
+        "tags": [
+          "Charging plans"
+        ],
+        "summary": "List charging plans, newest first (optional active=true/false and limit)",
+        "parameters": [
+          {
+            "name": "active",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ChargingPlanDto"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "401": {
+            "description": "Not signed in, or the API token is unknown or revoked."
+          },
+          "429": {
+            "description": "Too many requests from this address; wait a minute and try again."
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "x-badges": [
+          {
+            "name": "Read-only token"
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Charging plans"
+        ],
+        "summary": "Create or update the active charging plan with target SoC, auto-stop and tariff",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChargingPlanRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChargingPlanDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "401": {
+            "description": "Not signed in, or the API token is unknown or revoked."
+          },
+          "403": {
+            "description": "`token.readOnly`: An API token can only read; sign in to change anything.\n\n`csrf.originNotAllowed`: sent from a page on an address that is not CORS_ORIGIN.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "title": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "status": {
+                      "type": [
+                        "null",
+                        "integer"
+                      ],
+                      "format": "int32"
+                    },
+                    "detail": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "instance": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Why, as a code that stays the same between releases, such as trip.changed. detail says it in English."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests from this address; wait a minute and try again."
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/api/vehicles/{vin}/charging-plans/{id}/finish": {
+      "post": {
+        "tags": [
+          "Charging plans"
+        ],
+        "summary": "End the active charging plan and keep the energy and cost totals as history",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChargingPlanDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "401": {
+            "description": "Not signed in, or the API token is unknown or revoked."
+          },
+          "403": {
+            "description": "`token.readOnly`: An API token can only read; sign in to change anything.\n\n`csrf.originNotAllowed`: sent from a page on an address that is not CORS_ORIGIN.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "title": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "status": {
+                      "type": [
+                        "null",
+                        "integer"
+                      ],
+                      "format": "int32"
+                    },
+                    "detail": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "instance": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Why, as a code that stays the same between releases, such as trip.changed. detail says it in English."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests from this address; wait a minute and try again."
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
     "/api/vehicles/{vin}/commute-places": {
       "get": {
         "tags": [
@@ -8438,6 +8820,163 @@
             "type": "number",
             "format": "double"
           }
+        }
+      },
+      "ChargingPlanDto": {
+        "required": [
+          "id",
+          "startedAt",
+          "chargingStartedAt",
+          "endedAt",
+          "startSocPercent",
+          "targetSocPercent",
+          "autoStop",
+          "chargerType",
+          "startPowerKw",
+          "activationFee",
+          "pricePerKwh",
+          "idlePricePerMinute",
+          "idleGraceMinutes",
+          "finalSocPercent",
+          "energyKwh",
+          "totalCost",
+          "targetReached",
+          "stopReason"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "chargingStartedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "endedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "startSocPercent": {
+            "type": "number",
+            "format": "double"
+          },
+          "targetSocPercent": {
+            "type": "number",
+            "format": "double"
+          },
+          "autoStop": {
+            "type": "boolean"
+          },
+          "chargerType": {
+            "type": "string"
+          },
+          "startPowerKw": {
+            "type": "number",
+            "format": "double"
+          },
+          "activationFee": {
+            "type": "number",
+            "format": "double"
+          },
+          "pricePerKwh": {
+            "type": "number",
+            "format": "double"
+          },
+          "idlePricePerMinute": {
+            "type": "number",
+            "format": "double"
+          },
+          "idleGraceMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "finalSocPercent": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "energyKwh": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "totalCost": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "targetReached": {
+            "type": "boolean"
+          },
+          "stopReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ChargingPlanRequest": {
+        "required": [
+          "targetSocPercent",
+          "autoStop",
+          "chargerType",
+          "activationFee",
+          "pricePerKwh",
+          "idlePricePerMinute",
+          "idleGraceMinutes",
+          "startPowerKw"
+        ],
+        "type": "object",
+        "properties": {
+          "targetSocPercent": {
+            "type": "number",
+            "format": "double"
+          },
+          "autoStop": {
+            "type": "boolean"
+          },
+          "chargerType": {
+            "type": "string"
+          },
+          "activationFee": {
+            "type": "number",
+            "format": "double"
+          },
+          "pricePerKwh": {
+            "type": "number",
+            "format": "double"
+          },
+          "idlePricePerMinute": {
+            "type": "number",
+            "format": "double"
+          },
+          "idleGraceMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "startPowerKw": {
+            "type": "number",
+            "format": "double"
+          },
+          "startSocPercent": {}
         }
       },
       "ChargingStationDto": {
@@ -10931,6 +11470,54 @@
         },
         "description": "What the runs of a favourite route add up to: how long it usually takes, the fastest and slowest\nrun, the usual distance, and the day counter over the runs that report it, which the app turns\ninto kWh or litres per distance as the trip log does. Typical is the median, so one drive stuck\nin a jam does not move it. Every figure is null without runs."
       },
+      "SafetyAlertDto": {
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "message",
+          "autoAction",
+          "createdAt",
+          "deadlineAt",
+          "secondsLeft"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "autoAction": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "deadlineAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "secondsLeft": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          }
+        }
+      },
       "SavePhoneTrackersRequest": {
         "required": [
           "trackerIds"
@@ -13379,6 +13966,10 @@
       "description": "A calendar feed (iCalendar) of the APK, maintenance due dates and climate schedules, opened by the token in its address. The link is made and stopped from a signed-in session."
     },
     {
+      "name": "Charging plans",
+      "description": "Charging targets and tariff inputs from the iPhone app, and the charging history the server keeps."
+    },
+    {
       "name": "Climate runs",
       "description": "Climate kept on longer than the car's own 10 minutes: the Worker starts it again each time a cycle runs out."
     },
@@ -13441,6 +14032,10 @@
     {
       "name": "RDW",
       "description": "The Dutch registration: APK, insurance and recalls. Answers 404 `rdw.disabled` unless RDW_ENABLED is set."
+    },
+    {
+      "name": "Safety",
+      "description": "Server-side safety alerts for the iPhone app: heated seat or steering wheel in a hot cabin, unlocked while parked, and dipped beam off while driving. A pending action can be cancelled before its 30 second deadline."
     },
     {
       "name": "Settings",

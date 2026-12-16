@@ -108,6 +108,8 @@ try
     builder.Services.AddSingleton<VehicleCommandSender>();
     builder.Services.AddSingleton<ClimateRunBroadcaster>();
     builder.Services.AddSingleton<GatewaySignInMonitor>();
+    builder.Services.AddSingleton<SafetyMonitor>();
+    builder.Services.AddHostedService(sp => sp.GetRequiredService<SafetyMonitor>());
 
     builder.Services.AddSignalR();
     builder.Services.AddGarageStackHealthChecks(isDemoMode);
@@ -192,6 +194,8 @@ try
     app.MapClimateScheduleEndpoints();
     app.MapClimateRunEndpoints();
     app.MapAutoLockEndpoints();
+    app.MapSafetyEndpoints();
+    app.MapChargingPlanEndpoints();
     app.MapCommutePlaceEndpoints();
     app.MapFavouriteRouteEndpoints();
     app.MapRdwEndpoints();

@@ -71,10 +71,14 @@ internal static class AuthenticationSetup
             })
             .AddCookie(options => ConfigureCookie(options, securePolicy, sessionLifetime))
             .AddScheme<AuthenticationSchemeOptions, ApiTokenAuthentication.Handler>(ApiTokenAuthentication.Scheme, null)
+            .AddScheme<AuthenticationSchemeOptions, DeviceTokenAuthentication.Handler>(DeviceTokenAuthentication.Scheme, null)
             .AddPolicyScheme(ApiTokenAuthentication.SessionOrTokenScheme, null, options =>
-                options.ForwardDefaultSelector = context => ApiTokenAuthentication.HasBearerToken(context.Request)
-                    ? ApiTokenAuthentication.Scheme
-                    : CookieAuthenticationDefaults.AuthenticationScheme);
+                options.ForwardDefaultSelector = context =>
+                    ApiTokenAuthentication.HasBearerToken(context.Request)
+                        ? ApiTokenAuthentication.Scheme
+                        : DeviceTokenAuthentication.HasBearerToken(context.Request)
+                            ? DeviceTokenAuthentication.Scheme
+                            : CookieAuthenticationDefaults.AuthenticationScheme);
 
         if (oidc.Enabled)
             authentication.AddOpenIdConnect(options => ConfigureOidc(options, oidc, securePolicy, sessionLifetime));

@@ -181,11 +181,11 @@ describe('router guard', () => {
 
     expect(dashboard?.meta.preconnect).toEqual(['https://tiles.openfreemap.org'])
   })
-  it('sends an address no view answers to on to the dashboard', () => {
+  it('sends an address no view answers to on to the home page', () => {
     const unknown = router.resolve('/no/such/page')
 
     expect(unknown.name).toBe('notFound')
-    expect(unknown.matched[0]?.redirect).toEqual({ name: 'dashboard' })
+    expect(unknown.matched[0]?.redirect).toEqual({ name: 'home' })
   })
 })
 

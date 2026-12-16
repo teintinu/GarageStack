@@ -1,0 +1,747 @@
+# GarageStack no cluster teintinu-net (k3s + Traefik + cert-manager).
+#
+# Aplicado por deploy/deploy-k8s.sh. O arquivo nao contem segredos: o script cria
+# o Secret "garagestack-secrets" a partir de deploy/.env.production antes de
+# aplicar este manifesto. Os placeholders __HOST__ e __ALLOWED_EMAILS__ sao
+# substituidos pelo script.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: garagestack
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: garagestack-config
+  namespace: garagestack
+data:
+  ASPNETCORE_ENVIRONMENT: "Production"
+  POSTGRES_HOST: "postgres"
+  POSTGRES_PORT: "5432"
+  POSTGRES_DB: "garagestack"
+  POSTGRES_USER: "garagestack"
+  MQTT_HOST: "mosquitto"
+  MQTT_PORT: "1883"
+  MQTT_BROKER_USERNAME: "garagestack"
+  SAIC_REGION: "br"
+  SAIC_STATUS_TIME_DRIFT_ACTION: "reject"
+  BATTERY_CAPACITY_MAPPING: "__BATTERY_CAPACITY_MAPPING__"
+  NOTIFICATION_LANGUAGE: "pt"
+  LOG_RETAINED_FILES: "30"
+  DEBUG_LOGS: "false"
+  CORS_ORIGIN: "https://__HOST__"
+  AUTH_PASSWORD_LOGIN_ENABLED: "false"
+  AUTH_COOKIE_SECURE: "true"
+  OIDC_AUTHORITY: "https://accounts.google.com"
+  OIDC_PROVIDER_NAME: "Google"
+  OIDC_SCOPES: "openid profile email"
+  OIDC_AUTO_LOGIN: "false"
+  OIDC_ALLOWED_EMAILS: "__ALLOWED_EMAILS__"
+  OIDC_REQUIRE_HTTPS_METADATA: "true"
+  VAPID_SUBJECT: "__VAPID_SUBJECT__"
+  HV_BATTERY_CAPACITY_KWH: "54"
+  TYRE_PRESSURE_LOW_BAR: "2.2"
+  TYRE_PRESSURE_GOOD_BAR: "2.6"
+  TYRE_PRESSURE_HIGH_BAR: "3.2"
+  TYRE_PRESSURE_DROP_BAR: "0.15"
+  AUX_BATTERY_LOW_VOLT: "12.0"
+  LOW_FUEL_PERCENT: "15"
+  LOW_EV_PERCENT: "20"
+  STALE_DATA_HOURS: "48"
+  TELEMETRY_FULL_DETAIL_DAYS: "365"
+  GATEWAY_REFRESH_DRIVING_SECONDS: "30"
+  GATEWAY_REFRESH_PARKED_SECONDS: "86400"
+  GATEWAY_REFRESH_AFTER_SWITCH_OFF_SECONDS: "120"
+  GATEWAY_REFRESH_GRACE_SECONDS: "600"
+---
+# nginx do frontend com o resolutor do kube-dns e as rotas /health e /ready
+# exigidas pelo contrato de deploy. /ready encaminha para a prontidao profunda
+# da API (Postgres, MQTT e heartbeat do Worker).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: garagestack-nginx
+  namespace: garagestack
+data:
+  default.conf: |
+    map $http_x_forwarded_proto $garagestack_forwarded_proto {
+        default $http_x_forwarded_proto;
+        ''      $scheme;
+    }
+
+    server_tokens off;
+
+    server {
+        listen 80;
+        root /usr/share/nginx/html;
+        index index.html;
+
+        resolver kube-dns.kube-system.svc.cluster.local valid=10s ipv6=off;
+
+        include /etc/nginx/snippets/garagestack-security-headers.conf;
+
+        set $api_upstream http://api.garagestack.svc.cluster.local:8080;
+
+        location = /health {
+            include /etc/nginx/snippets/garagestack-security-headers.conf;
+            add_header Cache-Control "no-store" always;
+            default_type application/json;
+            return 200 '{"status":"ok"}';
+        }
+
+        location = /ready {
+            include /etc/nginx/snippets/garagestack-security-headers.conf;
+            add_header Cache-Control "no-store" always;
+            proxy_pass $api_upstream/api/health;
+            proxy_set_header Host $http_host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto $garagestack_forwarded_proto;
+        }
+
+        include /etc/nginx/snippets/garagestack-app.conf;
+    }
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: garagestack-mosquitto
+  namespace: garagestack
+data:
+  mosquitto.conf: |
+    # Mosquitto configuration for GarageStack
+    listener 1883
+    allow_anonymous false
+    password_file /mosquitto/data/passwd
+    acl_file /mosquitto/data/acl
+
+    # Persist retained messages across broker restarts
+    persistence true
+    persistence_location /mosquitto/data/
+  mosquitto-auth.sh: |
+    #!/bin/sh
+    set -eu
+
+    dir="${1:?Usage: mosquitto-auth.sh <directory>}"
+    passwd_file="$dir/passwd"
+    acl_file="$dir/acl"
+
+    : "${MQTT_BROKER_USERNAME:?MQTT_BROKER_USERNAME is required}"
+    : "${MQTT_BROKER_PASSWORD:?MQTT_BROKER_PASSWORD is required}"
+    HA_MQTT_USERNAME="${HA_MQTT_USERNAME:-}"
+    HA_MQTT_PASSWORD="${HA_MQTT_PASSWORD:-}"
+
+    rm -f "$passwd_file" "$acl_file"
+    mosquitto_passwd -b -c "$passwd_file" "$MQTT_BROKER_USERNAME" "$MQTT_BROKER_PASSWORD"
+    printf 'user %s\ntopic readwrite #\n' "$MQTT_BROKER_USERNAME" > "$acl_file"
+
+    if [ -n "$HA_MQTT_USERNAME" ]; then
+        if [ -z "$HA_MQTT_PASSWORD" ]; then
+            echo "HA_MQTT_PASSWORD is required when HA_MQTT_USERNAME is set" >&2
+            exit 1
+        fi
+        if [ "$HA_MQTT_USERNAME" = "$MQTT_BROKER_USERNAME" ]; then
+            echo "HA_MQTT_USERNAME must differ from MQTT_BROKER_USERNAME" >&2
+            exit 1
+        fi
+        mosquitto_passwd -b "$passwd_file" "$HA_MQTT_USERNAME" "$HA_MQTT_PASSWORD"
+        printf '\nuser %s\ntopic read saic/#\ntopic write saic/+/vehicles/+/+/+/set\ntopic write saic/+/vehicles/+/+/+/+/set\ntopic read homeassistant/#\ntopic write homeassistant/status\ntopic read garagestack/#\n' \
+            "$HA_MQTT_USERNAME" >> "$acl_file"
+    fi
+
+    chown mosquitto:mosquitto "$dir" "$passwd_file" "$acl_file"
+    chmod 600 "$passwd_file" "$acl_file"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: garagestack-saic
+  namespace: garagestack
+data:
+  resolve-saic-rest-uri.sh: |
+    #!/bin/sh
+    if [ -z "${SAIC_REST_URI:-}" ]; then
+        case "${SAIC_REGION:-eu}" in
+            eu) export SAIC_REST_URI="https://gateway-mg-eu.soimt.com/api.app/v1/" ;;
+            au) export SAIC_REST_URI="https://gateway-mg-au.soimt.com/api.app/v1/" ;;
+            tr) export SAIC_REST_URI="https://gateway-mg-tr.soimt.com/api.app/v1/" ;;
+            br) export SAIC_REST_URI="https://gateway-mg-br.soimt.com/api.app/v1/" ;;
+        esac
+    fi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mosquitto-data
+  namespace: garagestack
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: api-keys
+  namespace: garagestack
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 100Mi
+---
+# ── PostgreSQL ──────────────────────────────────────────────────────────
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  namespace: garagestack
+spec:
+  clusterIP: None
+  selector:
+    app: postgres
+  ports:
+    - port: 5432
+      targetPort: 5432
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres
+  namespace: garagestack
+spec:
+  serviceName: postgres
+  replicas: 1
+  selector:
+    matchLabels:
+      app: postgres
+  template:
+    metadata:
+      labels:
+        app: postgres
+      annotations:
+        kube-node-manager.io/repository: https://github.com/joszz/GarageStack
+        kube-node-manager.io/urls: https://__HOST__
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:18-alpine
+          ports:
+            - containerPort: 5432
+          envFrom:
+            - configMapRef:
+                name: garagestack-config
+          env:
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: garagestack-secrets
+                  key: POSTGRES_PASSWORD
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", "pg_isready -U garagestack -d garagestack"]
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            failureThreshold: 12
+          livenessProbe:
+            exec:
+              command: ["sh", "-c", "pg_isready -U garagestack -d garagestack"]
+            initialDelaySeconds: 30
+            periodSeconds: 20
+            failureThreshold: 6
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 1Gi
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        storageClassName: local-path
+        resources:
+          requests:
+            storage: 5Gi
+---
+# ── Mosquitto ──────────────────────────────────────────────────────────
+apiVersion: v1
+kind: Service
+metadata:
+  name: mosquitto
+  namespace: garagestack
+spec:
+  selector:
+    app: mosquitto
+  ports:
+    - port: 1883
+      targetPort: 1883
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mosquitto
+  namespace: garagestack
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: mosquitto
+  template:
+    metadata:
+      labels:
+        app: mosquitto
+      annotations:
+        kube-node-manager.io/repository: https://github.com/joszz/GarageStack
+        kube-node-manager.io/urls: https://__HOST__
+    spec:
+      containers:
+        - name: mosquitto
+          image: eclipse-mosquitto:2
+          command: ["/bin/sh", "-c"]
+          args:
+            - "sh /mosquitto-auth.sh /mosquitto/data && exec /docker-entrypoint.sh /usr/sbin/mosquitto -c /mosquitto/config/mosquitto.conf"
+          env:
+            - name: MQTT_BROKER_USERNAME
+              valueFrom:
+                configMapKeyRef:
+                  name: garagestack-config
+                  key: MQTT_BROKER_USERNAME
+            - name: MQTT_BROKER_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: garagestack-secrets
+                  key: MQTT_BROKER_PASSWORD
+          ports:
+            - containerPort: 1883
+          volumeMounts:
+            - name: config
+              mountPath: /mosquitto/config/mosquitto.conf
+              subPath: mosquitto.conf
+              readOnly: true
+            - name: config
+              mountPath: /mosquitto-auth.sh
+              subPath: mosquitto-auth.sh
+              readOnly: true
+            - name: data
+              mountPath: /mosquitto/data
+          readinessProbe:
+            tcpSocket:
+              port: 1883
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: 1883
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+      volumes:
+        - name: config
+          configMap:
+            name: garagestack-mosquitto
+            defaultMode: 0755
+        - name: data
+          persistentVolumeClaim:
+            claimName: mosquitto-data
+---
+# ── Gateway SAIC (ponte com a nuvem da MG) ─────────────────────────────
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: saic-mqtt-gateway
+  namespace: garagestack
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: saic-mqtt-gateway
+  template:
+    metadata:
+      labels:
+        app: saic-mqtt-gateway
+      annotations:
+        kube-node-manager.io/repository: https://github.com/joszz/GarageStack
+        kube-node-manager.io/urls: https://__HOST__
+    spec:
+      containers:
+        - name: saic-mqtt-gateway
+          image: saicismartapi/saic-python-mqtt-gateway:0.14.0-rc6
+          command: ["/bin/sh", "-c"]
+          args: [". /resolve-saic-rest-uri.sh && exec python ./main.py"]
+          envFrom:
+            - configMapRef:
+                name: garagestack-config
+          env:
+            - name: SAIC_USER
+              valueFrom:
+                secretKeyRef:
+                  name: garagestack-secrets
+                  key: SAIC_USER
+            - name: SAIC_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: garagestack-secrets
+                  key: SAIC_PASSWORD
+            - name: MQTT_URI
+              value: "tcp://mosquitto:1883"
+            - name: MQTT_USER
+              valueFrom:
+                configMapKeyRef:
+                  name: garagestack-config
+                  key: MQTT_BROKER_USERNAME
+            - name: MQTT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: garagestack-secrets
+                  key: MQTT_BROKER_PASSWORD
+            - name: ABRP_USER_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: garagestack-secrets
+                  key: ABRP_USER_TOKEN
+          volumeMounts:
+            - name: resolve
+              mountPath: /resolve-saic-rest-uri.sh
+              subPath: resolve-saic-rest-uri.sh
+              readOnly: true
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 512Mi
+      volumes:
+        - name: resolve
+          configMap:
+            name: garagestack-saic
+            defaultMode: 0755
+---
+# ── API ────────────────────────────────────────────────────────────────
+apiVersion: v1
+kind: Service
+metadata:
+  name: api
+  namespace: garagestack
+spec:
+  selector:
+    app: api
+  ports:
+    - port: 8080
+      targetPort: 8080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+  namespace: garagestack
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: api
+  template:
+    metadata:
+      labels:
+        app: api
+      annotations:
+        kube-node-manager.io/repository: https://github.com/joszz/GarageStack
+        kube-node-manager.io/urls: https://__HOST__
+    spec:
+      containers:
+        - name: api
+          image: garagestack-api:teintinu
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: garagestack-config
+          env:
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: garagestack-secrets
+                  key: POSTGRES_PASSWORD
+            - name: ConnectionStrings__DefaultConnection
+              value: "Host=postgres;Port=5432;Database=garagestack;Username=garagestack;Password=$(POSTGRES_PASSWORD)"
+            - name: MQTT_BROKER_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: garagestack-secrets
+                  key: MQTT_BROKER_PASSWORD
+            - name: SAIC_USER
+              valueFrom:
+                secretKeyRef:
+                  name: garagestack-secrets
+                  key: SAIC_USER
+            - name: SAIC_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: garagestack-secrets
+                  key: SAIC_PASSWORD
+            - name: OIDC_CLIENT_ID
+              valueFrom:
+                secretKeyRef:
+                  name: garagestack-secrets
+                  key: OIDC_CLIENT_ID
+            - name: OIDC_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: garagestack-secrets
+                  key: OIDC_CLIENT_SECRET
+            - name: MOBILE_DEVICE_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: garagestack-secrets
+                  key: MOBILE_DEVICE_TOKEN
+            - name: VAPID_PUBLIC_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: garagestack-secrets
+                  key: VAPID_PUBLIC_KEY
+            - name: VAPID_PRIVATE_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: garagestack-secrets
+                  key: VAPID_PRIVATE_KEY
+            - name: OPENCHARGEMAP_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: garagestack-secrets
+                  key: OPENCHARGEMAP_API_KEY
+          volumeMounts:
+            - name: keys
+              mountPath: /app/keys
+            - name: logs
+              mountPath: /app/logs
+          startupProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            periodSeconds: 5
+            failureThreshold: 60
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            periodSeconds: 20
+            timeoutSeconds: 5
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: 8080
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 6
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 1Gi
+      volumes:
+        - name: keys
+          persistentVolumeClaim:
+            claimName: api-keys
+        - name: logs
+          emptyDir: {}
+---
+# ── Worker ─────────────────────────────────────────────────────────────
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: worker
+  namespace: garagestack
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: worker
+  template:
+    metadata:
+      labels:
+        app: worker
+      annotations:
+        kube-node-manager.io/repository: https://github.com/joszz/GarageStack
+        kube-node-manager.io/urls: https://__HOST__
+    spec:
+      containers:
+        - name: worker
+          image: ghcr.io/joszz/garagestack-worker:0.38.1
+          envFrom:
+            - configMapRef:
+                name: garagestack-config
+          env:
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: garagestack-secrets
+                  key: POSTGRES_PASSWORD
+            - name: ConnectionStrings__DefaultConnection
+              value: "Host=postgres;Port=5432;Database=garagestack;Username=garagestack;Password=$(POSTGRES_PASSWORD)"
+            - name: MQTT_BROKER_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: garagestack-secrets
+                  key: MQTT_BROKER_PASSWORD
+            - name: VAPID_PUBLIC_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: garagestack-secrets
+                  key: VAPID_PUBLIC_KEY
+            - name: VAPID_PRIVATE_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: garagestack-secrets
+                  key: VAPID_PRIVATE_KEY
+            - name: OPENCHARGEMAP_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: garagestack-secrets
+                  key: OPENCHARGEMAP_API_KEY
+          volumeMounts:
+            - name: logs
+              mountPath: /app/logs
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 1Gi
+      volumes:
+        - name: logs
+          emptyDir: {}
+---
+# ── Frontend (nginx, unica porta publica) ──────────────────────────────
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend
+  namespace: garagestack
+spec:
+  selector:
+    app: frontend
+  ports:
+    - port: 80
+      targetPort: 80
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  namespace: garagestack
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: frontend
+  template:
+    metadata:
+      labels:
+        app: frontend
+      annotations:
+        kube-node-manager.io/repository: https://github.com/joszz/GarageStack
+        kube-node-manager.io/urls: https://__HOST__
+    spec:
+      containers:
+        - name: frontend
+          image: garagestack-frontend:teintinu
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 80
+          volumeMounts:
+            - name: nginx
+              mountPath: /etc/nginx/conf.d/default.conf
+              subPath: default.conf
+              readOnly: true
+          startupProbe:
+            httpGet:
+              path: /health
+              port: 80
+            periodSeconds: 5
+            failureThreshold: 30
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 80
+            periodSeconds: 20
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 80
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+      volumes:
+        - name: nginx
+          configMap:
+            name: garagestack-nginx
+---
+# ── Ingress, HTTPS e DNS ───────────────────────────────────────────────
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: redirect-https
+  namespace: garagestack
+spec:
+  redirectScheme:
+    scheme: https
+    permanent: true
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: garagestack
+  namespace: garagestack
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    traefik.ingress.kubernetes.io/router.middlewares: garagestack-redirect-https@kubernetescrd
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts: [__HOST__]
+      secretName: garagestack-teintinu-tls
+  rules:
+    - host: __HOST__
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: frontend
+                port:
+                  number: 80

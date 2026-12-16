@@ -1,3 +1,7 @@
+# local tooling
+.DS_Store
+.pnpm-store/
+
 # secrets
 .env*
 !.env*.example

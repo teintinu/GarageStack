@@ -260,7 +260,13 @@ watch(
         </RouterLink>
         <ul class="sidebar-nav">
           <li>
-            <RouterLink to="/" active-class="active">
+            <RouterLink to="/" exact-active-class="active">
+              <font-awesome-icon icon="house" />
+              <span>{{ t('nav.home') }}</span>
+            </RouterLink>
+          </li>
+          <li>
+            <RouterLink to="/dashboard" active-class="active">
               <font-awesome-icon icon="gauge-high" />
               <span>{{ t('nav.dashboard') }}</span>
             </RouterLink>
