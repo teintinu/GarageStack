@@ -108,7 +108,7 @@ internal sealed class SafetyMonitor(
             {
                 var state = StateFor(vehicle.Id);
                 UpdateHeating(state, heating, now, dueCommands, vehicle);
-                UpdateLock(state, unlocked, now, dueCommands, vehicle);
+                UpdateLock(state, unlocked, now);
                 UpdateLowBeam(state, lowBeam, now);
             }
 
@@ -187,9 +187,7 @@ internal sealed class SafetyMonitor(
         }
     }
 
-    private void UpdateLock(
-        VehicleState state, bool condition, DateTime now,
-        List<(Vehicle Vehicle, List<(string Command, string Value)> Commands, string Reason)> dueCommands, Vehicle vehicle)
+    private void UpdateLock(VehicleState state, bool condition, DateTime now)
     {
         if (!condition)
         {
@@ -202,24 +200,18 @@ internal sealed class SafetyMonitor(
         if (pending is null)
         {
             if (state.LockSuppressed) return;
+            // No automatic lock: the car does not report whether its key is inside, and locking
+            // with the key inside can leave it stranded. The alert is dismissed by locking it
+            // from the app, or by the car no longer being parked unlocked.
             pending = new SafetyAlert
             {
                 Kind = SafetyAlertKind.Unlocked,
                 Title = "Carro destrancado",
-                Message = "O carro está parado e destrancado. Vou trancar em 30 segundos.",
+                Message = "O carro está parado e destrancado. Tranque manualmente pelo app quando quiser.",
                 CreatedAt = now,
-                DeadlineAt = now + DecisionWindow,
-                Commands = [("lock", "True")],
-                AutoAction = true,
+                AutoAction = false,
             };
             state.Alerts.Add(pending);
-        }
-
-        if (pending.DeadlineAt is { } deadline && deadline <= now)
-        {
-            state.Alerts.Remove(pending);
-            state.LockSuppressed = true;
-            dueCommands.Add((vehicle, pending.Commands, "trancar"));
         }
     }
 
