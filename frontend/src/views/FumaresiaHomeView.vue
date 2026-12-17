@@ -8,6 +8,7 @@ import { useUnits } from '@/composables/useUnits'
 import { useNow } from '@/composables/useNow'
 import { useRefresh } from '@/composables/useRefresh'
 import { useRelativeTime } from '@/composables/useRelativeTime'
+import { useChartTheme } from '@/composables/useChartTheme'
 import {
   usePwaAlertNotifications,
   type PwaAlertNotification,
@@ -26,17 +27,21 @@ import { chargingPowerKw, homeMode, secondsLeft, type HomeMode } from '@/utils/h
 import { RANGE_MODEL, auxPowerKw, rangeCalibration, rangeEstimates } from '@/utils/rangeModel'
 import { chargerTypeForPower, defaultTargetSoc, estimateCharging } from '@/utils/chargingCalculator'
 import { formatCurrency } from '@/utils/currency'
-import { formatDate, formatNumber } from '@/utils/format'
+import { formatDate, formatNumber, numberLocale } from '@/utils/format'
+import { priceStats } from '@/utils/priceStats'
 import { formatDurationMs } from '@/utils/tripRows'
 import { browserTimeZone, localDateKey } from '@/utils/dates'
 import { parseDecimalText } from '@/utils/parseDecimal'
 import { lastReportAt } from '@/utils/dataFreshness'
 import type { Quantity } from '@/utils/units'
+import type { ChartData, ChartOptions } from 'chart.js'
+import StatsChartCard from '@/components/StatsChartCard.vue'
 
 type HomeTab = 'car' | 'charge' | 'range' | 'care'
 
 const { t } = useI18n()
 const { relativeTime } = useRelativeTime()
+const chartTheme = useChartTheme()
 const store = useVehicleStore()
 const units = useUnits()
 const settings = useUiSettingsStore()
@@ -262,6 +267,57 @@ const averageCostPerKwh = computed(() => {
     cost += plan.totalCost
   }
   return energy > 0 ? cost / energy : null
+})
+const priceHistoryStats = computed(() => {
+  const prices: number[] = []
+  for (const plan of finishedPlans.value) {
+    const energy = plan.energyKwh ?? 0
+    if (plan.totalCost === null || energy <= 0.001) continue
+    const price = plan.totalCost / energy
+    if (Number.isFinite(price) && price >= 0) prices.push(price)
+  }
+  return priceStats(prices)
+})
+const priceHistogramChart = computed(() => {
+  const stats = priceHistoryStats.value
+  if (!stats) return null
+  const { text, grid } = chartTheme.value
+  const axis = { grid: { color: grid }, border: { color: grid } }
+  const data: ChartData<'bar'> = {
+    labels: stats.buckets.map(
+      (bucket) => `${formatNumber(bucket.low, 2)} - ${formatNumber(bucket.high, 2)}`,
+    ),
+    datasets: [
+      {
+        label: t('home.priceHistoryTitle'),
+        data: stats.buckets.map((bucket) => bucket.count),
+        backgroundColor: 'rgba(59,130,246,0.85)',
+        borderColor: '#3b82f6',
+        borderWidth: 1,
+        borderRadius: 4,
+      },
+    ],
+  }
+  const options: ChartOptions<'bar'> = {
+    locale: numberLocale(),
+    responsive: true,
+    maintainAspectRatio: false,
+    animation: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: {
+        ...axis,
+        ticks: { color: text, maxRotation: 45, autoSkip: false, font: { size: 10 } },
+      },
+      y: {
+        ...axis,
+        beginAtZero: true,
+        ticks: { color: text, precision: 0 },
+        title: { display: true, text: t('home.priceHistoryCount'), color: text },
+      },
+    },
+  }
+  return { data, options }
 })
 const reportAt = computed(() => (status.value ? lastReportAt(status.value) : null))
 const ageMinutes = computed(() => {
@@ -579,6 +635,22 @@ function formatPercent(value: number | null, decimals = 0): string {
   return value === null ? t('home.unknown') : `${formatNumber(value, decimals)}%`
 }
 
+function formatPlanDate(plan: ChargingPlan): string {
+  return formatDate(
+    plan.startedAt,
+    plan.isManual
+      ? { day: 'numeric', month: 'short', timeZone: 'UTC' }
+      : { day: 'numeric', month: 'short' },
+  )
+}
+
+function planLocation(plan: ChargingPlan): string | null {
+  if (plan.locationName) return plan.locationName
+  if (plan.latitude !== null && plan.longitude !== null)
+    return `${plan.latitude.toFixed(5)}, ${plan.longitude.toFixed(5)}`
+  return null
+}
+
 function measure(quantity: Quantity, value: number | null): string {
   return units.value.format(quantity, value) ?? t('home.unknown')
 }
@@ -713,7 +785,10 @@ async function applyPlan() {
 
 <template>
   <div class="home-view">
-    <div v-if="staleLabel" class="home-stale-bar" role="status">{{ staleLabel }}</div>
+    <div v-if="staleLabel" class="home-stale-bar" role="alert">
+      <font-awesome-icon icon="triangle-exclamation" aria-hidden="true" />
+      <span>{{ staleLabel }}</span>
+    </div>
     <section v-if="alerts.length > 0" class="home-alerts" aria-live="polite">
       <h2 class="home-alerts__title">{{ t('home.alerts') }}</h2>
       <article v-for="alert in alerts" :key="alert.id" class="home-alert">
@@ -918,6 +993,38 @@ async function applyPlan() {
           </div>
         </section>
 
+        <StatsChartCard
+          v-if="priceHistogramChart"
+          class="home-price-chart"
+          :title="t('home.priceHistoryTitle')"
+          icon="chart-line"
+          type="bar"
+          :data="priceHistogramChart.data"
+          :options="priceHistogramChart.options"
+          :show-info="false"
+        />
+        <div v-if="priceHistoryStats" class="card home-price-stats">
+          <div>
+            <span>{{ t('home.priceMin') }}</span>
+            <strong>{{ formatMoney(priceHistoryStats.min) }}</strong>
+          </div>
+          <div>
+            <span>{{ t('home.priceMedian') }}</span>
+            <strong>{{ formatMoney(priceHistoryStats.median) }}</strong>
+          </div>
+          <div>
+            <span>{{ t('home.priceMax') }}</span>
+            <strong>{{ formatMoney(priceHistoryStats.max) }}</strong>
+          </div>
+          <p class="home-note">
+            {{ t('home.priceHistoryCountValue', { count: priceHistoryStats.count }) }}
+          </p>
+        </div>
+        <section v-else class="card">
+          <h2>{{ t('home.priceHistoryTitle') }}</h2>
+          <p class="home-note">{{ t('home.priceHistoryEmpty') }}</p>
+        </section>
+
         <section class="card home-forecast">
           <h2>{{ t('home.forecastTitle', { target: planTarget }) }}</h2>
           <div class="home-plan__row">
@@ -1005,14 +1112,22 @@ async function applyPlan() {
           </p>
           <ul class="home-history">
             <li v-for="plan in displayedPlans" :key="plan.id">
-              <span>{{ formatDate(plan.startedAt, { day: 'numeric', month: 'short' }) }}</span>
-              <span>
-                {{ formatPercent(plan.startSocPercent, 0) }} →
-                {{ formatPercent(plan.finalSocPercent, 0) }}
+              <span :class="{ 'home-history__manual-date': plan.isManual }">
+                {{ formatPlanDate(plan) }}
+                <template v-if="planLocation(plan)"> · {{ planLocation(plan) }}</template>
               </span>
-              <span>{{
-                plan.chargerType === 'fast' ? t('home.fastCharge') : t('home.slowCharge')
-              }}</span>
+              <template v-if="plan.isManual">
+                <span>{{ t('home.manualEntry') }}</span>
+              </template>
+              <template v-else>
+                <span>
+                  {{ formatPercent(plan.startSocPercent, 0) }} →
+                  {{ formatPercent(plan.finalSocPercent, 0) }}
+                </span>
+                <span>{{
+                  plan.chargerType === 'fast' ? t('home.fastCharge') : t('home.slowCharge')
+                }}</span>
+              </template>
               <span>{{ kilowattHours(plan.energyKwh ?? 0) }}</span>
               <strong>{{ formatMoney(plan.totalCost ?? 0) }}</strong>
             </li>

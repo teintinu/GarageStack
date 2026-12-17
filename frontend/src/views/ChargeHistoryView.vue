@@ -16,7 +16,8 @@ import {
   periodQuery,
   resolvePeriod,
 } from '@/utils/period'
-import { formatNumber } from '@/utils/format'
+import { formatCurrency } from '@/utils/currency'
+import { formatDate, formatNumber } from '@/utils/format'
 import { formatDurationMs } from '@/utils/tripRows'
 import { useErrorMessage } from '@/composables/useErrorMessage'
 import { useReconnect } from '@/composables/useReconnect'
@@ -30,21 +31,72 @@ import ChargeSessionItem from '@/components/ChargeSessionItem.vue'
 import ChargeSessionDetail from '@/components/ChargeSessionDetail.vue'
 import DetailModal from '@/components/DetailModal.vue'
 import PeriodFilterPanel from '@/components/PeriodFilterPanel.vue'
+import AddIcon from '@/components/AddIcon.vue'
+import ManualChargingModal from '@/components/ManualChargingModal.vue'
+import ChargeLocationsMap from '@/components/ChargeLocationsMap.vue'
+import { chargingPlanApi, type ChargingPlan } from '@/services/chargingPlanApi'
+import { useConnection } from '@/composables/useConnection'
 
 const { t } = useI18n()
+const connection = useConnection()
 const router = useRouter()
 const vehicleStore = useVehicleStore()
 const errorMessage = useErrorMessage()
 const sessions = ref<ChargeSession[]>([])
+const plans = ref<ChargingPlan[]>([])
+const registeredPlans = computed(() => plans.value.filter((plan) => plan.endedAt !== null))
+const manualChargingOpen = ref(false)
+const manualSaved = ref(false)
 const loading = ref(false)
 const loadError = ref<unknown>(null)
 // Kept in the settings, as the map's period is, so the page comes back on the one it was left on.
-const { chargeHistoryPeriod } = storeToRefs(useUiSettingsStore())
+const uiSettings = useUiSettingsStore()
+const { chargeHistoryPeriod } = storeToRefs(uiSettings)
 const period = computed(() =>
   resolvePeriod(chargeHistoryPeriod.value, new Date(), CHARGE_HISTORY_PERIOD.maxDays),
 )
 
 const vin = computed(() => vehicleStore.activeVin)
+
+function formatPlanDate(plan: ChargingPlan): string {
+  return formatDate(
+    plan.startedAt,
+    plan.isManual
+      ? { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }
+      : { day: 'numeric', month: 'short', year: 'numeric' },
+  )
+}
+
+function planLocation(plan: ChargingPlan): string | null {
+  if (plan.locationName) return plan.locationName
+  if (plan.latitude !== null && plan.longitude !== null)
+    return `${plan.latitude.toFixed(5)}, ${plan.longitude.toFixed(5)}`
+  return null
+}
+
+function planPrice(plan: ChargingPlan): string | null {
+  const energy = plan.energyKwh ?? 0
+  if (energy <= 0 || plan.totalCost === null) return null
+  return formatCurrency(plan.totalCost / energy, uiSettings.effectiveCurrency)
+}
+
+async function loadPlans(): Promise<void> {
+  if (!vin.value) {
+    plans.value = []
+    return
+  }
+  try {
+    plans.value = await chargingPlanApi.list(vin.value, 50)
+  } catch {
+    plans.value = []
+  }
+}
+
+function onManualSaved() {
+  manualSaved.value = true
+  void loadPlans()
+}
+
 const energyContext = computed((): ChargeEnergyContext => ({
   vehicleType: vehicleStore.effectiveVehicleType,
   configuredCapacityKwh: vehicleStore.hvBatteryCapacityKwh,
@@ -124,6 +176,7 @@ async function load(): Promise<void> {
     sessions.value = vin.value
       ? await vehicleApi.chargeSessions(vin.value, fromIso, toIso ?? new Date().toISOString())
       : []
+    await loadPlans()
   } catch (error) {
     loadError.value = error
   } finally {
@@ -158,6 +211,15 @@ watch(charges, (now) => {
       :subtitle="t('chargeHistory.subtitle')"
     >
       <template #actions>
+        <button
+          type="button"
+          class="btn btn-primary"
+          :disabled="!vin || !connection.reachable"
+          :title="t('chargeHistory.addManual')"
+          @click="manualChargingOpen = true"
+        >
+          <AddIcon icon="bolt" /><span class="btn__label">{{ t('chargeHistory.addManual') }}</span>
+        </button>
         <PeriodFilterPanel
           v-model="chargeHistoryPeriod"
           :options="CHARGE_HISTORY_PERIOD"
@@ -165,6 +227,10 @@ watch(charges, (now) => {
         />
       </template>
     </ViewHeader>
+
+    <p v-if="manualSaved" class="charge-history__saved" role="status">
+      {{ t('chargeHistory.manualSaved') }}
+    </p>
 
     <div v-if="sessions.length > 0" class="status-grid charge-history-totals">
       <CardInfoWrap
@@ -198,6 +264,31 @@ watch(charges, (now) => {
       </CardInfoWrap>
     </div>
 
+    <div v-if="registeredPlans.length > 0" class="charge-history-registered">
+      <section class="charge-history-registered__list">
+        <h2>{{ t('chargeHistory.registeredCharges') }}</h2>
+        <ul class="charge-history-plans">
+          <li v-for="plan in registeredPlans" :key="plan.id" class="charge-history-plan">
+            <div class="charge-history-plan__head">
+              <strong>{{ formatPlanDate(plan) }}</strong>
+              <span v-if="plan.isManual" class="charge-history-plan__tag">
+                {{ t('home.manualEntry') }}
+              </span>
+            </div>
+            <p class="text-muted text-sm">
+              {{ planLocation(plan) ?? t('chargeHistory.unnamedLocation') }}
+            </p>
+            <div class="charge-history-plan__figures">
+              <span>{{ formatNumber(plan.energyKwh ?? 0, 1) }} kWh</span>
+              <span>{{ formatCurrency(plan.totalCost ?? 0, uiSettings.effectiveCurrency) }}</span>
+              <span v-if="planPrice(plan)">{{ planPrice(plan) }}/kWh</span>
+            </div>
+          </li>
+        </ul>
+      </section>
+      <ChargeLocationsMap class="charge-history-registered__map" :plans="registeredPlans" />
+    </div>
+
     <div v-if="loadError" class="empty-state text-danger" role="alert">
       <p>{{ errorMessage(loadError) }}</p>
       <button
@@ -212,10 +303,10 @@ watch(charges, (now) => {
     <div v-else-if="loading && sessions.length === 0" class="empty-state" aria-live="polite">
       {{ t('common.loading') }}
     </div>
-    <div v-else-if="sessions.length === 0" class="empty-state">
+    <div v-else-if="sessions.length === 0 && registeredPlans.length === 0" class="empty-state">
       {{ t('chargeHistory.empty') }}
     </div>
-    <div v-else class="list-detail">
+    <div v-else-if="sessions.length > 0" class="list-detail">
       <ol class="list-detail__list charge-history-list">
         <ChargeSessionItem
           v-for="session in sessions"
@@ -240,5 +331,12 @@ watch(charges, (now) => {
     <DetailModal :open="inDialog" :title="t('chargeHistory.session')" wide @close="closeDetail">
       <ChargeSessionDetail v-if="inDialog && detail" v-bind="detail" @retry="power.retry" />
     </DetailModal>
+
+    <ManualChargingModal
+      :open="manualChargingOpen"
+      :vin="vin ?? ''"
+      @close="manualChargingOpen = false"
+      @saved="onManualSaved"
+    />
   </div>
 </template>

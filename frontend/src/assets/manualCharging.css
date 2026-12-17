@@ -1,0 +1,136 @@
+/* Recording a past charge by hand in the Planner: its form, the map and the nearby stations. */
+
+.manual-charging__numbers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.manual-charging__numbers .form-group {
+  min-width: 0;
+}
+
+.manual-charging__location-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
+.manual-charging__map {
+  width: 100%;
+  height: 220px;
+  margin-top: 0.35rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.manual-charging__stations {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.manual-charging__station {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.1rem;
+  width: 100%;
+  padding: 0.45rem 0.55rem;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.manual-charging__station--selected {
+  border-color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 10%, var(--color-surface));
+}
+
+.manual-charging__station-name {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.planner-manual-saved {
+  margin: 0 0 0.75rem;
+  color: var(--color-success-text);
+  font-size: 0.85rem;
+}
+
+@media (width >= 768px) {
+  .manual-charging__map {
+    height: 280px;
+  }
+}
+
+@media (width <= 480px) {
+  .manual-charging__numbers {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .manual-charging__numbers .form-group:last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+.manual-charging__recent {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-top: 0.35rem;
+}
+
+.manual-charging__recent-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.manual-charging__recent-chip {
+  padding: 0.2rem 0.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+
+.manual-charging__recent-chip--selected {
+  border-color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 12%, var(--color-surface));
+}
+
+.manual-charging__pin,
+.manual-charging__chosen-pin {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+}
+
+.manual-charging__pin {
+  background: var(--color-primary);
+  border: 2px solid var(--color-surface);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 35%);
+}
+
+.manual-charging__pin--selected {
+  background: var(--color-warning);
+}
+
+.manual-charging__chosen-pin {
+  background: var(--color-danger);
+  border: 2px solid #fff;
+  box-shadow: 0 1px 6px rgb(0 0 0 / 40%);
+}

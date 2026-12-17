@@ -6375,6 +6375,107 @@
         ]
       }
     },
+    "/api/vehicles/{vin}/charging-plans/manual": {
+      "post": {
+        "tags": [
+          "Charging plans"
+        ],
+        "summary": "Record a past charge by hand with its energy and total cost",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ManualChargingRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChargingPlanDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "401": {
+            "description": "Not signed in, or the API token is unknown or revoked."
+          },
+          "403": {
+            "description": "`token.readOnly`: An API token can only read; sign in to change anything.\n\n`csrf.originNotAllowed`: sent from a page on an address that is not CORS_ORIGIN.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "title": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "status": {
+                      "type": [
+                        "null",
+                        "integer"
+                      ],
+                      "format": "int32"
+                    },
+                    "detail": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "instance": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Why, as a code that stays the same between releases, such as trip.changed. detail says it in English."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests from this address; wait a minute and try again."
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
     "/api/vehicles/{vin}/charging-plans/{id}/finish": {
       "post": {
         "tags": [
@@ -8841,7 +8942,11 @@
           "energyKwh",
           "totalCost",
           "targetReached",
-          "stopReason"
+          "stopReason",
+          "isManual",
+          "locationName",
+          "latitude",
+          "longitude"
         ],
         "type": "object",
         "properties": {
@@ -8930,6 +9035,29 @@
               "null",
               "string"
             ]
+          },
+          "isManual": {
+            "type": "boolean"
+          },
+          "locationName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "latitude": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "longitude": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
           }
         }
       },
@@ -10593,6 +10721,37 @@
             "format": "date-time"
           }
         }
+      },
+      "ManualChargingRequest": {
+        "required": [
+          "performedAt",
+          "energyKwh",
+          "totalCost"
+        ],
+        "type": "object",
+        "properties": {
+          "performedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "energyKwh": {
+            "type": "number",
+            "format": "double"
+          },
+          "totalCost": {
+            "type": "number",
+            "format": "double"
+          },
+          "locationName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "latitude": {},
+          "longitude": {}
+        },
+        "description": "A past charge entered in the Planner: no live session, just the date, energy and cost."
       },
       "MapMatchRequest": {
         "required": [

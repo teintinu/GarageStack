@@ -1,6 +1,7 @@
 import { buildQuery, request, requestJson } from '@/services/apiCore'
 
 export type ChargingPlanChargerType = 'fast' | 'slow'
+export type ChargingPlanEntryChargerType = ChargingPlanChargerType | 'manual'
 
 export interface ChargingPlanRequest {
   targetSocPercent: number
@@ -23,7 +24,7 @@ export interface ChargingPlan {
   startSocPercent: number
   targetSocPercent: number
   autoStop: boolean
-  chargerType: ChargingPlanChargerType
+  chargerType: ChargingPlanEntryChargerType
   startPowerKw: number
   activationFee: number
   pricePerKwh: number
@@ -34,6 +35,19 @@ export interface ChargingPlan {
   totalCost: number | null
   targetReached: boolean
   stopReason: string | null
+  isManual: boolean
+  locationName: string | null
+  latitude: number | null
+  longitude: number | null
+}
+
+export interface ManualChargingRequest {
+  performedAt: string
+  energyKwh: number
+  totalCost: number
+  locationName?: string | null
+  latitude?: number | null
+  longitude?: number | null
 }
 
 export const chargingPlanApi = {
@@ -45,4 +59,7 @@ export const chargingPlanApi = {
   /** Ends the active plan and keeps its energy and cost totals as history. */
   finish: (vin: string, id: number) =>
     requestJson<ChargingPlan>(`/api/vehicles/${vin}/charging-plans/${id}/finish`, 'POST'),
+  /** Records a past charge by hand, so old charges feed the history and cost per 100 km. */
+  manual: (vin: string, body: ManualChargingRequest) =>
+    requestJson<ChargingPlan>(`/api/vehicles/${vin}/charging-plans/manual`, 'POST', body),
 }

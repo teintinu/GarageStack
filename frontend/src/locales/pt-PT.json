@@ -68,7 +68,17 @@
       "sessions": "O número de sessões de carregamento no período escolhido, reconstruídas a partir do estado de carga que o carro enviou. Uma sessão em andamento também conta.",
       "batteryEnergyGained": "O aumento de energia na bateria, somado nas sessões: a energia que chegou à bateria, menor do que a entregue pelo carregador. Mostrado apenas quando a capacidade da bateria é conhecida: num BEV pelo próprio carro, num híbrido plug-in quando a capacidade real do pacote estiver configurada.",
       "timeCharging": "O tempo do início ao fim do carregamento, somado nas sessões concluídas. Uma sessão em andamento conta quando termina."
-    }
+    },
+    "addManual": "Registar carregamento",
+    "manualSaved": "Carregamento registado no histórico.",
+    "registeredCharges": "Carregamentos registados",
+    "mapTitle": "Locais de carregamento",
+    "mapEmpty": "Ainda não há carregamentos registados com localização.",
+    "chargesAtLocation": "{count} carregamentos neste local",
+    "priceLow": "Abaixo de -1 desvio padrão",
+    "priceMid": "Perto da mediana",
+    "priceHigh": "Acima de +1 desvio padrão",
+    "unnamedLocation": "Local não indicado"
   },
   "dashboard": {
     "title": "Painel",
@@ -1411,7 +1421,33 @@
     "tomorrow": "Amanhã",
     "atDistance": "Aos {distance}",
     "climate": "Climatização ligada",
-    "apk": "A inspeção expira"
+    "apk": "A inspeção expira",
+    "manualCharging": {
+      "add": "Registar carregamento",
+      "title": "Registar carregamento",
+      "subtitle": "Registe um carregamento que já aconteceu. Entra no mesmo histórico de carregamentos e no custo por 100 km.",
+      "date": "Data",
+      "energy": "Energia (kWh)",
+      "cost": "Custo total ({currency})",
+      "location": "Eletroposto ou local",
+      "locationPlaceholder": "Nome do eletroposto ou local",
+      "useLocation": "A minha localização",
+      "mapHint": "Toque no mapa para localizar um ponto e escolha um eletroposto próximo.",
+      "noStations": "Nenhum eletroposto encontrado nesta área.",
+      "stationError": "Não foi possível procurar os eletropostos próximos.",
+      "geoUnavailable": "Este dispositivo não permite localização.",
+      "geoDenied": "Não foi possível obter a sua localização.",
+      "submit": "Registar",
+      "saved": "Carregamento registado no histórico.",
+      "dateInvalid": "Indique uma data que não esteja no futuro.",
+      "energyInvalid": "A energia tem de ser maior do que zero.",
+      "costInvalid": "O custo não pode ser negativo.",
+      "price": "Preço por kWh ({currency})",
+      "recentLocations": "Locais usados",
+      "searchLabel": "Pesquisar pelo nome",
+      "searchPlaceholder": "Nome do eletroposto",
+      "noSearchResults": "Nenhum eletroposto com esse nome."
+    }
   },
   "climateSchedules": {
     "title": "Agendamentos de climatização",
@@ -1875,6 +1911,14 @@
     "timeUndefined": "Indefinido",
     "fullRangeColumn": "Autonomia com bateria cheia",
     "costPer100KmColumn": "Custo/100 km",
-    "averageKwhCost": "Custo médio do kWh no histórico, com taxa de ativação: {cost}"
+    "averageKwhCost": "Custo médio do kWh no histórico, com taxa de ativação: {cost}",
+    "manualEntry": "Manual",
+    "priceHistoryTitle": "Preço por kWh (com ativação)",
+    "priceHistoryEmpty": "Registe carregamentos para ver o histograma de preços.",
+    "priceHistoryCount": "Carregamentos",
+    "priceHistoryCountValue": "{count} carregamentos no histórico",
+    "priceMin": "Mínimo",
+    "priceMedian": "Mediana",
+    "priceMax": "Máximo"
   }
 }

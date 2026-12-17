@@ -1,0 +1,46 @@
+import { describe, expect, it } from 'vitest'
+import { chargeLocations } from '@/utils/chargeLocations'
+
+function plan(name: string | null, cost: number, energy: number) {
+  return {
+    locationName: name,
+    latitude: -16.6,
+    longitude: -49.4,
+    totalCost: cost,
+    energyKwh: energy,
+  }
+}
+
+describe('chargeLocations', () => {
+  it('groups repeated places and counts their charges', () => {
+    const locations = chargeLocations([
+      plan('Posto A', 20, 10),
+      plan('posto a', 30, 10),
+      plan('Posto B', 10, 10),
+    ])
+    const a = locations.find((location) => location.name === 'Posto A')
+    expect(a?.count).toBe(2)
+    expect(a?.averagePrice).toBeCloseTo(2.5, 5)
+  })
+
+  it('uses median and one standard deviation for the three levels', () => {
+    const locations = chargeLocations([
+      plan('Barato', 10, 10),
+      plan('Medio', 20, 10),
+      plan('Caro', 30, 10),
+    ])
+    expect(locations.find((location) => location.name === 'Barato')?.level).toBe('low')
+    expect(locations.find((location) => location.name === 'Medio')?.level).toBe('mid')
+    expect(locations.find((location) => location.name === 'Caro')?.level).toBe('high')
+  })
+
+  it('keeps locations without cost data in the middle and groups unnamed by coordinates', () => {
+    const locations = chargeLocations([
+      { ...plan(null, 0, 0), totalCost: null, energyKwh: null },
+      { ...plan(null, 0, 0), totalCost: null, energyKwh: null },
+    ])
+    expect(locations).toHaveLength(1)
+    expect(locations[0]?.count).toBe(2)
+    expect(locations[0]?.level).toBe('mid')
+  })
+})

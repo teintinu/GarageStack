@@ -72,3 +72,82 @@
     height: 260px;
   }
 }
+
+.charge-history__saved {
+  margin: -0.5rem 0 1rem;
+  color: var(--color-success-text);
+  font-size: 0.85rem;
+}
+
+.charge-history-registered {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.charge-history-registered__list h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+
+.charge-history-registered__list {
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.charge-history-plans {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.charge-history-plan {
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.charge-history-plan:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.charge-history-plan__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.charge-history-plan__tag {
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  background: var(--color-surface-2);
+  color: var(--color-text-muted);
+  font-size: 0.66rem;
+}
+
+.charge-history-plan p {
+  margin: 0.1rem 0 0.2rem;
+}
+
+.charge-history-plan__figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.75rem;
+  font-size: 0.8rem;
+}
+
+@media (width >= 900px) {
+  .charge-history-registered {
+    grid-template-columns: minmax(0, 1fr) minmax(18rem, 24rem);
+    align-items: start;
+  }
+}

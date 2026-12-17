@@ -52,6 +52,8 @@ internal static class ChargingPlanEndpoints
                     VehicleId = vehicle.Id,
                     StartedAt = now,
                     StartSocPercent = req.StartSocPercent ?? snapshot?.EvSocPercent ?? 0,
+                    Latitude = snapshot?.Latitude,
+                    Longitude = snapshot?.Longitude,
                     ChargingStartedAt = snapshot?.IsCharging == true ? now : null,
                 };
                 db.ChargingPlans.Add(active);
@@ -72,6 +74,59 @@ internal static class ChargingPlanEndpoints
         .Produces<ChargingPlanDto>()
         .ProducesProblem(StatusCodes.Status400BadRequest)
         .WithSummary("Create or update the active charging plan with target SoC, auto-stop and tariff");
+
+        group.MapPost("/manual", async (
+            HttpContext httpContext, ManualChargingRequest req, AppDbContext db,
+            TimeProvider clock, CancellationToken ct) =>
+        {
+            var vehicle = httpContext.ResolvedVehicle();
+            var now = clock.GetUtcNow().UtcDateTime;
+            var performedAt = AsUtc(req.PerformedAt);
+            if (performedAt > now.AddDays(1))
+                return ApiProblems.BadRequest(new("chargingPlan.manualDate", "The charge date cannot be in the future"));
+            if (double.IsNaN(req.EnergyKwh) || double.IsInfinity(req.EnergyKwh) || req.EnergyKwh <= 0 || req.EnergyKwh > 500)
+                return ApiProblems.BadRequest(new("chargingPlan.manualEnergy", "Energy must be between 0 and 500 kWh"));
+            if (double.IsNaN(req.TotalCost) || double.IsInfinity(req.TotalCost) || req.TotalCost < 0)
+                return ApiProblems.BadRequest(new("chargingPlan.manualCost", "Cost cannot be negative"));
+            if (req.LocationName is { Length: > 200 })
+                return ApiProblems.BadRequest(new("chargingPlan.manualLocation", "Location name must be 200 characters or fewer"));
+            if ((req.Latitude is null) != (req.Longitude is null))
+                return ApiProblems.BadRequest(new("chargingPlan.manualLocation", "Set both latitude and longitude, or neither"));
+            if (req.Latitude is { } lat && (!double.IsFinite(lat) || lat is < -90 or > 90))
+                return ApiProblems.BadRequest(new("chargingPlan.manualLocation", "Latitude must be between -90 and 90"));
+            if (req.Longitude is { } lng && (!double.IsFinite(lng) || lng is < -180 or > 180))
+                return ApiProblems.BadRequest(new("chargingPlan.manualLocation", "Longitude must be between -180 and 180"));
+
+            var plan = new ChargingPlan
+            {
+                VehicleId = vehicle.Id,
+                StartedAt = performedAt,
+                EndedAt = performedAt,
+                StartSocPercent = 0,
+                TargetSocPercent = 100,
+                AutoStop = false,
+                ChargerType = "manual",
+                StartPowerKw = 0,
+                ActivationFee = 0,
+                PricePerKwh = req.TotalCost / req.EnergyKwh,
+                IdlePricePerMinute = 0,
+                IdleGraceMinutes = 0,
+                EnergyKwh = req.EnergyKwh,
+                TotalCost = req.TotalCost,
+                IsManual = true,
+                LocationName = string.IsNullOrWhiteSpace(req.LocationName) ? null : req.LocationName.Trim(),
+                Latitude = req.Latitude,
+                Longitude = req.Longitude,
+                StopReason = "manual",
+                UpdatedAt = now,
+            };
+            db.ChargingPlans.Add(plan);
+            await db.SaveChangesAsync(ct);
+            return Results.Ok(ToDto(plan));
+        })
+        .Produces<ChargingPlanDto>()
+        .ProducesProblem(StatusCodes.Status400BadRequest)
+        .WithSummary("Record a past charge by hand with its energy and total cost");
 
         group.MapPost("/{id:long}/finish", async (
             HttpContext httpContext, long id, AppDbContext db, ITelemetryRepository telemetry,
@@ -101,6 +156,11 @@ internal static class ChargingPlanEndpoints
         return app;
     }
 
+    private static DateTime AsUtc(DateTime value) =>
+        value.Kind == DateTimeKind.Unspecified
+            ? DateTime.SpecifyKind(value, DateTimeKind.Utc)
+            : value.ToUniversalTime();
+
     private static ValidationError? Validate(ChargingPlanRequest req)
     {
         if (req.TargetSocPercent is < 50 or > 100)
@@ -122,7 +182,7 @@ internal static class ChargingPlanEndpoints
         p.Id, p.StartedAt, p.ChargingStartedAt, p.EndedAt, p.StartSocPercent, p.TargetSocPercent,
         p.AutoStop, p.ChargerType, p.StartPowerKw, p.ActivationFee, p.PricePerKwh,
         p.IdlePricePerMinute, p.IdleGraceMinutes, p.FinalSocPercent, p.EnergyKwh,
-        p.TotalCost, p.TargetReached, p.StopReason);
+        p.TotalCost, p.TargetReached, p.StopReason, p.IsManual, p.LocationName, p.Latitude, p.Longitude);
 }
 
 public sealed record ChargingPlanRequest(
@@ -154,4 +214,13 @@ public sealed record ChargingPlanDto(
     double? EnergyKwh,
     double? TotalCost,
     bool TargetReached,
-    string? StopReason);
+    string? StopReason,
+    bool IsManual,
+    string? LocationName,
+    double? Latitude,
+    double? Longitude);
+
+/// <summary>A past charge entered in the Planner: no live session, just the date, energy and cost.</summary>
+public sealed record ManualChargingRequest(
+    DateTime PerformedAt, double EnergyKwh, double TotalCost,
+    string? LocationName = null, double? Latitude = null, double? Longitude = null);

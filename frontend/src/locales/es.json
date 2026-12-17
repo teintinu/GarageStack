@@ -68,7 +68,17 @@
       "sessions": "El número de sesiones de carga en el periodo elegido, reconstruidas a partir del estado de carga que envió el coche. Una sesión en curso también cuenta.",
       "batteryEnergyGained": "El aumento de energía en la batería, sumado en todas las sesiones: la energía que llegó a la batería, menor que la que entregó el cargador. Solo se muestra cuando se conoce la capacidad de la batería: en un BEV por el propio coche, en un híbrido enchufable cuando se configura la capacidad real del paquete.",
       "timeCharging": "El tiempo desde el inicio hasta el final de la carga, sumado en las sesiones terminadas. Una sesión en curso cuenta cuando termina."
-    }
+    },
+    "addManual": "Registrar carga pasada",
+    "manualSaved": "Carga registrada en el historial.",
+    "registeredCharges": "Cargas registradas",
+    "mapTitle": "Lugares de carga",
+    "mapEmpty": "Todavía no hay cargas registradas con ubicación.",
+    "chargesAtLocation": "{count} cargas en este lugar",
+    "priceLow": "Por debajo de -1 desviación estándar",
+    "priceMid": "Cerca de la mediana",
+    "priceHigh": "Por encima de +1 desviación estándar",
+    "unnamedLocation": "Ubicación no indicada"
   },
   "dashboard": {
     "title": "Panel",
@@ -1411,7 +1421,33 @@
     "tomorrow": "Mañana",
     "atDistance": "A los {distance}",
     "climate": "Climatización encendida",
-    "apk": "Vence la ITV"
+    "apk": "Vence la ITV",
+    "manualCharging": {
+      "add": "Registrar carga pasada",
+      "title": "Registrar carga pasada",
+      "subtitle": "Registra una carga que ya ocurrió. Entra en el mismo historial de cargas y en el coste por 100 km.",
+      "date": "Fecha",
+      "energy": "Energía (kWh)",
+      "cost": "Coste total ({currency})",
+      "location": "Cargador o lugar",
+      "locationPlaceholder": "Nombre del cargador o lugar",
+      "useLocation": "Mi ubicación",
+      "mapHint": "Toca el mapa para localizar un punto y elige un cargador cercano.",
+      "noStations": "No se encontraron cargadores en esta zona.",
+      "stationError": "No se pudieron buscar los cargadores cercanos.",
+      "geoUnavailable": "Este dispositivo no permite la ubicación.",
+      "geoDenied": "No se pudo obtener tu ubicación.",
+      "submit": "Registrar",
+      "saved": "Carga registrada en el historial.",
+      "dateInvalid": "Elige una fecha que no esté en el futuro.",
+      "energyInvalid": "La energía debe ser mayor que cero.",
+      "costInvalid": "El coste no puede ser negativo.",
+      "price": "Precio por kWh ({currency})",
+      "recentLocations": "Lugares usados",
+      "searchLabel": "Buscar por nombre",
+      "searchPlaceholder": "Nombre del cargador",
+      "noSearchResults": "No hay cargador con ese nombre."
+    }
   },
   "climateSchedules": {
     "title": "Programación del climatizador",
@@ -1875,6 +1911,14 @@
     "timeUndefined": "Indefinido",
     "fullRangeColumn": "Autonomía con batería llena",
     "costPer100KmColumn": "Coste/100 km",
-    "averageKwhCost": "Coste medio del kWh en el historial, con tarifa de activación: {cost}"
+    "averageKwhCost": "Coste medio del kWh en el historial, con tarifa de activación: {cost}",
+    "manualEntry": "Manual",
+    "priceHistoryTitle": "Precio por kWh (con activación)",
+    "priceHistoryEmpty": "Registra cargas para ver el histograma de precios.",
+    "priceHistoryCount": "Cargas",
+    "priceHistoryCountValue": "{count} cargas en el historial",
+    "priceMin": "Mínimo",
+    "priceMedian": "Mediana",
+    "priceMax": "Máximo"
   }
 }

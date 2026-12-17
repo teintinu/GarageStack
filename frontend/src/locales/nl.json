@@ -68,7 +68,17 @@
       "sessions": "Het aantal laadsessies in de gekozen periode, samengesteld uit de laadstatus die de auto doorgaf. Een sessie die nog bezig is telt ook mee.",
       "batteryEnergyGained": "De toename van de energie in de batterij, opgeteld over de sessies: de energie die de batterij bereikte, minder dan wat de lader leverde. Alleen zichtbaar als de capaciteit van de batterij bekend is: bij een BEV van de auto zelf, bij een plug-in hybride zodra de echte capaciteit van het accupakket is ingesteld.",
       "timeCharging": "De tijd van begin tot eind van het laden, opgeteld over de afgeronde sessies. Een sessie die nog bezig is telt mee zodra hij klaar is."
-    }
+    },
+    "addManual": "Laadsessie vastleggen",
+    "manualSaved": "Laadsessie vastgelegd in de geschiedenis.",
+    "registeredCharges": "Vastgelegde laadsessies",
+    "mapTitle": "Laadlocaties",
+    "mapEmpty": "Nog geen laadsessie met locatie vastgelegd.",
+    "chargesAtLocation": "{count} laadsessies op deze plek",
+    "priceLow": "Onder -1 standaardafwijking",
+    "priceMid": "Dicht bij de mediaan",
+    "priceHigh": "Boven +1 standaardafwijking",
+    "unnamedLocation": "Locatie niet opgegeven"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -1411,7 +1421,33 @@
     "tomorrow": "Morgen",
     "atDistance": "Bij {distance}",
     "climate": "Klimaat aan",
-    "apk": "APK verloopt"
+    "apk": "APK verloopt",
+    "manualCharging": {
+      "add": "Laadsessie vastleggen",
+      "title": "Laadsessie vastleggen",
+      "subtitle": "Leg een laadsessie vast die al plaatsvond. Hij komt in dezelfde laadgeschiedenis en in de kosten per 100 km.",
+      "date": "Datum",
+      "energy": "Energie (kWh)",
+      "cost": "Totale kosten ({currency})",
+      "location": "Laadpaal of plaats",
+      "locationPlaceholder": "Naam van laadpaal of plaats",
+      "useLocation": "Mijn locatie",
+      "mapHint": "Tik op de kaart om een punt te zoeken en kies een laadpaal in de buurt.",
+      "noStations": "Geen laadpalen gevonden in dit gebied.",
+      "stationError": "Kon laadpalen in de buurt niet ophalen.",
+      "geoUnavailable": "Dit apparaat staat locatie niet toe.",
+      "geoDenied": "Kon je locatie niet ophalen.",
+      "submit": "Vastleggen",
+      "saved": "Laadsessie vastgelegd in de geschiedenis.",
+      "dateInvalid": "Kies een datum die niet in de toekomst ligt.",
+      "energyInvalid": "Energie moet groter zijn dan nul.",
+      "costInvalid": "Kosten mogen niet negatief zijn.",
+      "price": "Prijs per kWh ({currency})",
+      "recentLocations": "Eerder gebruikte plaatsen",
+      "searchLabel": "Zoek op naam",
+      "searchPlaceholder": "Naam van laadpaal",
+      "noSearchResults": "Geen laadpaal met die naam."
+    }
   },
   "climateSchedules": {
     "title": "Klimaatschema's",
@@ -1875,6 +1911,14 @@
     "timeUndefined": "Onbekend",
     "fullRangeColumn": "Volle accu",
     "costPer100KmColumn": "Kosten/100 km",
-    "averageKwhCost": "Gemiddelde kWh-prijs in geschiedenis, inclusief activeringskosten: {cost}"
+    "averageKwhCost": "Gemiddelde kWh-prijs in geschiedenis, inclusief activeringskosten: {cost}",
+    "manualEntry": "Handmatig",
+    "priceHistoryTitle": "Prijs per kWh (incl. activering)",
+    "priceHistoryEmpty": "Leg laadsessies vast om het prijshistogram te zien.",
+    "priceHistoryCount": "Laadsessies",
+    "priceHistoryCountValue": "{count} laadsessies in geschiedenis",
+    "priceMin": "Minimum",
+    "priceMedian": "Mediaan",
+    "priceMax": "Maximum"
   }
 }

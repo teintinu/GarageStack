@@ -32,6 +32,12 @@ public class ChargingPlan
     public double? TotalCost { get; set; }
     public bool TargetReached { get; set; }
     public string? StopReason { get; set; }
+    /// <summary>Entered by hand as a past charge, not created from a live session.</summary>
+    public bool IsManual { get; set; }
+    /// <summary>The charging station or place where the charge happened.</summary>
+    public string? LocationName { get; set; }
+    public double? Latitude { get; set; }
+    public double? Longitude { get; set; }
 
     public DateTime UpdatedAt { get; set; }
 }
