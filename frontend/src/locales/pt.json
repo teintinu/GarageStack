@@ -79,7 +79,24 @@
     "priceMid": "Perto da mediana",
     "priceHigh": "Acima de +1 desvio padrão",
     "unnamedLocation": "Local não informado",
-    "editManual": "Editar"
+    "editManual": "Editar",
+    "filterByApp": "Filtrar por app",
+    "allApps": "Todos os apps",
+    "noApp": "Sem app",
+    "noFilteredCharges": "Nenhuma recarga com esse filtro.",
+    "apps": {
+      "title": "Cadastro de apps",
+      "add": "Adicionar app",
+      "name": "Nome do app",
+      "credit": "Crédito ({currency})",
+      "save": "Salvar",
+      "empty": "Nenhum app cadastrado.",
+      "creditValue": "Crédito: {amount}",
+      "nameRequired": "Informe o nome do app.",
+      "creditInvalid": "O crédito não pode ser negativo.",
+      "remove": "Excluir app",
+      "confirmRemove": "Excluir?"
+    }
   },
   "dashboard": {
     "title": "Painel",
@@ -1454,7 +1471,9 @@
       "searchError": "Não foi possível pesquisar esse local.",
       "pickerTitle": "Escolher eletroposto ou local",
       "usePlace": "Usar este local",
-      "freeChargeHint": "Deixe custo e preço em branco, ou use 0, para recargas gratuitas em casa, hotel ou tomada emprestada."
+      "freeChargeHint": "Deixe custo e preço em branco, ou use 0, para recargas gratuitas em casa, hotel ou tomada emprestada.",
+      "appLabel": "App de recarga",
+      "appPlaceholder": "Nome do app (opcional)"
     }
   },
   "climateSchedules": {
@@ -1924,9 +1943,9 @@
     "priceHistoryTitle": "Preço por kWh (com ativação)",
     "priceHistoryEmpty": "Registre recargas para ver o histograma de preços.",
     "priceHistoryCount": "Recargas",
-    "priceHistoryCountValue": "{count} recargas no histórico",
     "priceMin": "Mínimo",
     "priceMedian": "Mediana",
-    "priceMax": "Máximo"
+    "priceMax": "Máximo",
+    "appCreditsTitle": "Créditos nos apps"
   }
 }

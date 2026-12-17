@@ -79,7 +79,24 @@
     "priceMid": "Near the median",
     "priceHigh": "Above +1 standard deviation",
     "unnamedLocation": "Location not given",
-    "editManual": "Edit"
+    "editManual": "Edit",
+    "filterByApp": "Filter by app",
+    "allApps": "All apps",
+    "noApp": "No app",
+    "noFilteredCharges": "No charge matches this filter.",
+    "apps": {
+      "title": "App registry",
+      "add": "Add app",
+      "name": "App name",
+      "credit": "Credit ({currency})",
+      "save": "Save",
+      "empty": "No apps registered.",
+      "creditValue": "Credit: {amount}",
+      "nameRequired": "Enter the app name.",
+      "creditInvalid": "Credit cannot be negative.",
+      "remove": "Remove app",
+      "confirmRemove": "Remove?"
+    }
   },
   "dashboard": {
     "title": "Dashboard",
@@ -1454,7 +1471,9 @@
       "searchError": "Could not search for that place.",
       "pickerTitle": "Choose charging station or place",
       "usePlace": "Use this place",
-      "freeChargeHint": "Leave cost and price blank, or use 0, for free charges at home, a hotel or a borrowed outlet."
+      "freeChargeHint": "Leave cost and price blank, or use 0, for free charges at home, a hotel or a borrowed outlet.",
+      "appLabel": "Charging app",
+      "appPlaceholder": "App name (optional)"
     }
   },
   "climateSchedules": {
@@ -1924,9 +1943,9 @@
     "priceHistoryTitle": "Price per kWh (incl. activation)",
     "priceHistoryEmpty": "Record charges to see the price histogram.",
     "priceHistoryCount": "Charges",
-    "priceHistoryCountValue": "{count} charges in history",
     "priceMin": "Minimum",
     "priceMedian": "Median",
-    "priceMax": "Maximum"
+    "priceMax": "Maximum",
+    "appCreditsTitle": "App credits"
   }
 }

@@ -79,7 +79,24 @@
     "priceMid": "Dicht bij de mediaan",
     "priceHigh": "Boven +1 standaardafwijking",
     "unnamedLocation": "Locatie niet opgegeven",
-    "editManual": "Bewerken"
+    "editManual": "Bewerken",
+    "filterByApp": "Filteren op app",
+    "allApps": "Alle apps",
+    "noApp": "Geen app",
+    "noFilteredCharges": "Geen laadsessie met dit filter.",
+    "apps": {
+      "title": "App-register",
+      "add": "App toevoegen",
+      "name": "Naam van de app",
+      "credit": "Tegoed ({currency})",
+      "save": "Opslaan",
+      "empty": "Geen apps geregistreerd.",
+      "creditValue": "Tegoed: {amount}",
+      "nameRequired": "Vul de appnaam in.",
+      "creditInvalid": "Tegoed mag niet negatief zijn.",
+      "remove": "App verwijderen",
+      "confirmRemove": "Verwijderen?"
+    }
   },
   "dashboard": {
     "title": "Dashboard",
@@ -1454,7 +1471,9 @@
       "searchError": "Kon die plaats niet zoeken.",
       "pickerTitle": "Laadpaal of plaats kiezen",
       "usePlace": "Deze plaats gebruiken",
-      "freeChargeHint": "Laat kosten en prijs leeg, of gebruik 0, voor gratis laden thuis, in een hotel of via een geleend stopcontact."
+      "freeChargeHint": "Laat kosten en prijs leeg, of gebruik 0, voor gratis laden thuis, in een hotel of via een geleend stopcontact.",
+      "appLabel": "Laadapp",
+      "appPlaceholder": "Naam van de app (optioneel)"
     }
   },
   "climateSchedules": {
@@ -1924,9 +1943,9 @@
     "priceHistoryTitle": "Prijs per kWh (incl. activering)",
     "priceHistoryEmpty": "Leg laadsessies vast om het prijshistogram te zien.",
     "priceHistoryCount": "Laadsessies",
-    "priceHistoryCountValue": "{count} laadsessies in geschiedenis",
     "priceMin": "Minimum",
     "priceMedian": "Mediaan",
-    "priceMax": "Maximum"
+    "priceMax": "Maximum",
+    "appCreditsTitle": "Tegoed bij apps"
   }
 }

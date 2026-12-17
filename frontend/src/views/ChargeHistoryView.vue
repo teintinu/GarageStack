@@ -34,6 +34,7 @@ import PeriodFilterPanel from '@/components/PeriodFilterPanel.vue'
 import AddIcon from '@/components/AddIcon.vue'
 import ManualChargingModal from '@/components/ManualChargingModal.vue'
 import ChargeLocationsMap from '@/components/ChargeLocationsMap.vue'
+import ChargingAppsCard from '@/components/ChargingAppsCard.vue'
 import { chargingPlanApi, type ChargingPlan } from '@/services/chargingPlanApi'
 import { newestFinishedCharges } from '@/utils/chargingPlans'
 import { useConnection } from '@/composables/useConnection'
@@ -46,9 +47,25 @@ const errorMessage = useErrorMessage()
 const sessions = ref<ChargeSession[]>([])
 const plans = ref<ChargingPlan[]>([])
 const registeredPlans = computed(() => newestFinishedCharges(plans.value))
+const appNames = computed(() => {
+  const counts = new Map<string, number>()
+  for (const plan of registeredPlans.value) {
+    const app = plan.appName?.trim()
+    if (app) counts.set(app, (counts.get(app) ?? 0) + 1)
+  }
+  return [...counts.entries()]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .map(([name]) => name)
+})
+const filteredRegisteredPlans = computed(() => {
+  if (appFilter.value === 'all') return registeredPlans.value
+  if (appFilter.value === '') return registeredPlans.value.filter((plan) => !plan.appName?.trim())
+  return registeredPlans.value.filter((plan) => plan.appName?.trim() === appFilter.value)
+})
 const manualChargingOpen = ref(false)
 const manualSaved = ref(false)
 const editingPlan = ref<ChargingPlan | null>(null)
+const appFilter = ref('all')
 const loading = ref(false)
 const loadError = ref<unknown>(null)
 // Kept in the settings, as the map's period is, so the page comes back on the one it was left on.
@@ -283,9 +300,22 @@ watch(charges, (now) => {
 
     <div v-if="registeredPlans.length > 0" class="charge-history-registered">
       <section class="charge-history-registered__list">
-        <h2>{{ t('chargeHistory.registeredCharges') }}</h2>
-        <ul class="charge-history-plans">
-          <li v-for="plan in registeredPlans" :key="plan.id" class="charge-history-plan">
+        <div class="charge-history-registered__head">
+          <h2>{{ t('chargeHistory.registeredCharges') }}</h2>
+          <label class="charge-history-app-filter">
+            <span>{{ t('chargeHistory.filterByApp') }}</span>
+            <select v-model="appFilter" class="form-control">
+              <option value="all">{{ t('chargeHistory.allApps') }}</option>
+              <option value="">{{ t('chargeHistory.noApp') }}</option>
+              <option v-for="app in appNames" :key="app" :value="app">{{ app }}</option>
+            </select>
+          </label>
+        </div>
+        <p v-if="filteredRegisteredPlans.length === 0" class="text-muted text-sm">
+          {{ t('chargeHistory.noFilteredCharges') }}
+        </p>
+        <ul v-else class="charge-history-plans">
+          <li v-for="plan in filteredRegisteredPlans" :key="plan.id" class="charge-history-plan">
             <div class="charge-history-plan__head">
               <strong>{{ formatPlanDate(plan) }}</strong>
               <div class="charge-history-plan__actions">
@@ -306,6 +336,7 @@ watch(charges, (now) => {
             </div>
             <p class="text-muted text-sm">
               {{ planLocation(plan) ?? t('chargeHistory.unnamedLocation') }}
+              <template v-if="plan.appName"> · {{ plan.appName }}</template>
             </p>
             <div class="charge-history-plan__figures">
               <span>{{ formatNumber(plan.energyKwh ?? 0, 1) }} kWh</span>
@@ -315,8 +346,10 @@ watch(charges, (now) => {
           </li>
         </ul>
       </section>
-      <ChargeLocationsMap class="charge-history-registered__map" :plans="registeredPlans" />
+      <ChargeLocationsMap class="charge-history-registered__map" :plans="filteredRegisteredPlans" />
     </div>
+
+    <ChargingAppsCard v-if="vin" :vin="vin" />
 
     <div v-if="loadError" class="empty-state text-danger" role="alert">
       <p>{{ errorMessage(loadError) }}</p>

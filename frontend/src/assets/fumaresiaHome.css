@@ -576,3 +576,30 @@
   grid-column: 1 / -1;
   margin-top: 0.1rem;
 }
+
+.home-credits h2 {
+  margin: 0 0 0.4rem;
+  font-size: 0.98rem;
+}
+
+.home-credits__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-credits__list li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.82rem;
+}
+
+.home-credits__list strong {
+  color: var(--color-success-text);
+  white-space: nowrap;
+}

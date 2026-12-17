@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261217160812_AddManualChargingEntry";
+    public override string LastMigrationId => "20261217182701_AddChargingApps";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -186,6 +186,38 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("AutoLockRules");
             });
 
+        modelBuilder.Entity("GarageStack.Core.Models.ChargingApp", b =>
+            {
+                var id = b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<double>("Credit")
+                    .HasColumnType("double precision");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<DateTime>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("VehicleId")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("VehicleId", "Name");
+
+                b.ToTable("ChargingApps");
+            });
+
         modelBuilder.Entity("GarageStack.Core.Models.ChargingPlan", b =>
             {
                 var id = b.Property<long>("Id")
@@ -196,6 +228,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<double>("ActivationFee")
                     .HasColumnType("double precision");
+
+                b.Property<string>("AppName")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
 
                 b.Property<bool>("AutoStop")
                     .HasColumnType("boolean");
@@ -1507,6 +1543,17 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("GarageStack.Core.Models.AutoLockRule", "VehicleId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
+            });
+
+        modelBuilder.Entity("GarageStack.Core.Models.ChargingApp", b =>
+            {
+                b.HasOne("GarageStack.Core.Models.Vehicle", "Vehicle")
+                    .WithMany()
+                    .HasForeignKey("VehicleId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Vehicle");
             });
 
         modelBuilder.Entity("GarageStack.Core.Models.ChargingPlan", b =>

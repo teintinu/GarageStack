@@ -24,6 +24,7 @@ function plan(id: number, startedAt: string, endedAt: string | null): ChargingPl
     stopReason: 'manual',
     isManual: true,
     locationName: null,
+    appName: null,
     latitude: null,
     longitude: null,
   }

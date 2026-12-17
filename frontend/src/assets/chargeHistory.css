@@ -174,3 +174,33 @@
   align-items: center;
   gap: 0.35rem;
 }
+
+.charge-history-registered__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.charge-history-registered__head h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.charge-history-app-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--color-text-muted);
+  font-size: 0.72rem;
+}
+
+.charge-history-app-filter .form-control {
+  width: auto;
+  max-width: 14rem;
+  padding-block: 0.25rem;
+  font-size: 0.78rem;
+}

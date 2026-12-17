@@ -79,7 +79,24 @@
     "priceMid": "Cerca de la mediana",
     "priceHigh": "Por encima de +1 desviación estándar",
     "unnamedLocation": "Ubicación no indicada",
-    "editManual": "Editar"
+    "editManual": "Editar",
+    "filterByApp": "Filtrar por app",
+    "allApps": "Todas las apps",
+    "noApp": "Sin app",
+    "noFilteredCharges": "No hay cargas con este filtro.",
+    "apps": {
+      "title": "Registro de apps",
+      "add": "Añadir app",
+      "name": "Nombre de la app",
+      "credit": "Crédito ({currency})",
+      "save": "Guardar",
+      "empty": "No hay apps registradas.",
+      "creditValue": "Crédito: {amount}",
+      "nameRequired": "Indica el nombre de la app.",
+      "creditInvalid": "El crédito no puede ser negativo.",
+      "remove": "Eliminar app",
+      "confirmRemove": "¿Eliminar?"
+    }
   },
   "dashboard": {
     "title": "Panel",
@@ -1454,7 +1471,9 @@
       "searchError": "No se pudo buscar ese lugar.",
       "pickerTitle": "Elegir cargador o lugar",
       "usePlace": "Usar este lugar",
-      "freeChargeHint": "Deja el coste y el precio en blanco, o usa 0, para cargas gratuitas en casa, un hotel o un enchufe prestado."
+      "freeChargeHint": "Deja el coste y el precio en blanco, o usa 0, para cargas gratuitas en casa, un hotel o un enchufe prestado.",
+      "appLabel": "App de carga",
+      "appPlaceholder": "Nombre de la app (opcional)"
     }
   },
   "climateSchedules": {
@@ -1924,9 +1943,9 @@
     "priceHistoryTitle": "Precio por kWh (con activación)",
     "priceHistoryEmpty": "Registra cargas para ver el histograma de precios.",
     "priceHistoryCount": "Cargas",
-    "priceHistoryCountValue": "{count} cargas en el historial",
     "priceMin": "Mínimo",
     "priceMedian": "Mediana",
-    "priceMax": "Máximo"
+    "priceMax": "Máximo",
+    "appCreditsTitle": "Créditos en apps"
   }
 }

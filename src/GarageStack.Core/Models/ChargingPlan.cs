@@ -36,6 +36,8 @@ public class ChargingPlan
     public bool IsManual { get; set; }
     /// <summary>The charging station or place where the charge happened.</summary>
     public string? LocationName { get; set; }
+    /// <summary>The charging app the user started this charge with, entered by hand.</summary>
+    public string? AppName { get; set; }
     public double? Latitude { get; set; }
     public double? Longitude { get; set; }
 
@@ -48,4 +50,5 @@ public static class ChargingPlanLimits
     public const double SlowChargingMaxKw = 11;
     public const int MaxHistory = 50;
     public const int StopReasonMaxLength = 24;
+    public const int AppNameMaxLength = 100;
 }

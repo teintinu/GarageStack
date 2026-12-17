@@ -37,6 +37,7 @@ export interface ChargingPlan {
   stopReason: string | null
   isManual: boolean
   locationName: string | null
+  appName: string | null
   latitude: number | null
   longitude: number | null
 }
@@ -48,6 +49,7 @@ export interface ManualChargingRequest {
   locationName?: string | null
   latitude?: number | null
   longitude?: number | null
+  appName?: string | null
 }
 
 export const chargingPlanApi = {

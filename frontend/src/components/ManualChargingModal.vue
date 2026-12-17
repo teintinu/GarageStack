@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import DetailModal from './DetailModal.vue'
 import StationPickerPopover from './StationPickerPopover.vue'
 import { chargingPlanApi, type ChargingPlan } from '@/services/chargingPlanApi'
+import { chargingAppsApi } from '@/services/chargingAppsApi'
 import { useUiSettingsStore } from '@/stores/settingsUi'
 import { useErrorMessage } from '@/composables/useErrorMessage'
 import { localDateKey } from '@/utils/dates'
@@ -24,6 +25,9 @@ const energyText = ref('')
 const priceText = ref('')
 const costText = ref('')
 const locationName = ref('')
+const appName = ref('')
+const appOptionsOpen = ref(false)
+const usedApps = ref<{ name: string; count: number }[]>([])
 const chosen = ref<[number, number] | null>(null)
 const stationPickerOpen = ref(false)
 const saving = ref(false)
@@ -35,6 +39,33 @@ const title = computed(() =>
   editing.value ? t('planner.manualCharging.editTitle') : t('planner.manualCharging.title'),
 )
 
+async function loadUsedApps() {
+  try {
+    const [plans, registered] = await Promise.all([
+      chargingPlanApi.list(props.vin, 50),
+      chargingAppsApi.list(props.vin),
+    ])
+    const counts = new Map<string, { name: string; count: number }>()
+    for (const plan of plans) {
+      const app = plan.appName?.trim()
+      if (!app) continue
+      const key = app.toLowerCase()
+      const existing = counts.get(key)
+      if (existing) existing.count += 1
+      else counts.set(key, { name: app, count: 1 })
+    }
+    for (const app of registered) {
+      const key = app.name.toLowerCase()
+      if (!counts.has(key)) counts.set(key, { name: app.name, count: 0 })
+    }
+    usedApps.value = [...counts.values()].sort(
+      (a, b) => b.count - a.count || a.name.localeCompare(b.name),
+    )
+  } catch {
+    usedApps.value = []
+  }
+}
+
 watch(
   () => props.open,
   (open) => {
@@ -45,6 +76,9 @@ watch(
     priceText.value = ''
     costText.value = ''
     locationName.value = ''
+    appName.value = ''
+    appOptionsOpen.value = false
+    usedApps.value = []
     chosen.value = null
     stationPickerOpen.value = false
     error.value = null
@@ -60,10 +94,12 @@ watch(
           ? formatNumber(plan.totalCost / plan.energyKwh, 3)
           : ''
       locationName.value = plan.locationName ?? ''
+      appName.value = plan.appName ?? ''
       if (plan.latitude !== null && plan.longitude !== null) {
         chosen.value = [plan.latitude, plan.longitude]
       }
     }
+    void loadUsedApps()
   },
 )
 
@@ -98,6 +134,11 @@ function onCostInput() {
   if (!(cost > 0)) return
   if (energy > 0) setDecimal(priceText, cost / energy, 3)
   else if (price > 0) setDecimal(energyText, cost / price, 2)
+}
+
+function chooseApp(value: string) {
+  appName.value = value
+  appOptionsOpen.value = false
 }
 
 function selectLocation(value: {
@@ -141,6 +182,7 @@ async function submit() {
       energyKwh: energy,
       totalCost: cost,
       locationName: locationName.value.trim() || null,
+      appName: appName.value.trim() || null,
       latitude: coords?.[0] ?? null,
       longitude: coords?.[1] ?? null,
     }
@@ -220,6 +262,40 @@ async function submit() {
         </div>
       </div>
       <p class="text-muted text-xs">{{ t('planner.manualCharging.freeChargeHint') }}</p>
+
+      <div class="form-group manual-charging__app">
+        <label for="manual-charging-app">{{ t('planner.manualCharging.appLabel') }}</label>
+        <input
+          id="manual-charging-app"
+          v-model="appName"
+          type="text"
+          class="form-control"
+          maxlength="100"
+          :placeholder="t('planner.manualCharging.appPlaceholder')"
+          autocomplete="off"
+          @focus="appOptionsOpen = true"
+          @blur="appOptionsOpen = false"
+        />
+        <div
+          v-if="appOptionsOpen && usedApps.length > 0"
+          class="manual-charging__app-popover"
+          role="listbox"
+          :aria-label="t('planner.manualCharging.appLabel')"
+        >
+          <button
+            v-for="app in usedApps"
+            :key="app.name"
+            type="button"
+            class="manual-charging__app-option"
+            :class="{ 'manual-charging__app-option--selected': appName === app.name }"
+            @mousedown.prevent
+            @click="chooseApp(app.name)"
+          >
+            <span>{{ app.name }}</span>
+            <span v-if="app.count > 0" class="text-muted text-xs">({{ app.count }})</span>
+          </button>
+        </div>
+      </div>
 
       <div class="form-group">
         <label for="manual-charging-location-button">{{

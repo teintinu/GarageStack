@@ -25,6 +25,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<ClimateRun> ClimateRuns => Set<ClimateRun>();
     public DbSet<AutoLockRule> AutoLockRules => Set<AutoLockRule>();
     public DbSet<ChargingPlan> ChargingPlans => Set<ChargingPlan>();
+    public DbSet<ChargingApp> ChargingApps => Set<ChargingApp>();
     public DbSet<CommutePlace> CommutePlaces => Set<CommutePlace>();
     public DbSet<FavouriteRoute> FavouriteRoutes => Set<FavouriteRoute>();
     public DbSet<ApiToken> ApiTokens => Set<ApiToken>();
@@ -349,9 +350,21 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.HasIndex(p => new { p.VehicleId, p.EndedAt });
             e.Property(p => p.ChargerType).HasMaxLength(8).IsRequired();
             e.Property(p => p.StopReason).HasMaxLength(ChargingPlanLimits.StopReasonMaxLength);
+            e.Property(p => p.AppName).HasMaxLength(ChargingPlanLimits.AppNameMaxLength);
             e.HasOne(p => p.Vehicle)
              .WithMany()
              .HasForeignKey(p => p.VehicleId)
+             .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<ChargingApp>(e =>
+        {
+            e.HasKey(a => a.Id);
+            e.HasIndex(a => new { a.VehicleId, a.Name });
+            e.Property(a => a.Name).HasMaxLength(ChargingAppLimits.NameMaxLength).IsRequired();
+            e.HasOne(a => a.Vehicle)
+             .WithMany()
+             .HasForeignKey(a => a.VehicleId)
              .OnDelete(DeleteBehavior.Cascade);
         });
 

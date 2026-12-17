@@ -83,6 +83,7 @@ internal static class ChargingPlanEndpoints
             var now = clock.GetUtcNow().UtcDateTime;
             if (ValidateManual(req, now) is { } error) return ApiProblems.BadRequest(error);
             var performedAt = AsUtc(req.PerformedAt);
+            var appName = await ResolveChargingAppAsync(db, vehicle.Id, req.AppName, now, ct);
 
             var plan = new ChargingPlan
             {
@@ -102,6 +103,7 @@ internal static class ChargingPlanEndpoints
                 TotalCost = req.TotalCost,
                 IsManual = true,
                 LocationName = string.IsNullOrWhiteSpace(req.LocationName) ? null : req.LocationName.Trim(),
+                AppName = appName,
                 Latitude = req.Latitude,
                 Longitude = req.Longitude,
                 StopReason = "manual",
@@ -109,6 +111,7 @@ internal static class ChargingPlanEndpoints
             };
             db.ChargingPlans.Add(plan);
             await db.SaveChangesAsync(ct);
+            await ApplyAppToStationAsync(db, vehicle.Id, plan, now, ct);
             return Results.Ok(ToDto(plan));
         })
         .Produces<ChargingPlanDto>()
@@ -127,6 +130,7 @@ internal static class ChargingPlanEndpoints
                 return ApiProblems.BadRequest(new("chargingPlan.manualOnly", "Only manually recorded charges can be edited"));
             if (ValidateManual(req, now) is { } error) return ApiProblems.BadRequest(error);
             var performedAt = AsUtc(req.PerformedAt);
+            var appName = await ResolveChargingAppAsync(db, vehicle.Id, req.AppName, now, ct);
 
             plan.StartedAt = performedAt;
             plan.EndedAt = performedAt;
@@ -134,10 +138,12 @@ internal static class ChargingPlanEndpoints
             plan.TotalCost = req.TotalCost;
             plan.PricePerKwh = req.TotalCost / req.EnergyKwh;
             plan.LocationName = string.IsNullOrWhiteSpace(req.LocationName) ? null : req.LocationName.Trim();
+            plan.AppName = appName;
             plan.Latitude = req.Latitude;
             plan.Longitude = req.Longitude;
             plan.UpdatedAt = now;
             await db.SaveChangesAsync(ct);
+            await ApplyAppToStationAsync(db, vehicle.Id, plan, now, ct);
             return Results.Ok(ToDto(plan));
         })
         .Produces<ChargingPlanDto>()
@@ -173,6 +179,67 @@ internal static class ChargingPlanEndpoints
         return app;
     }
 
+    private static async Task<string?> ResolveChargingAppAsync(
+        AppDbContext db, int vehicleId, string? rawName, DateTime now, CancellationToken ct)
+    {
+        var name = rawName?.Trim();
+        if (string.IsNullOrEmpty(name)) return null;
+        var lower = name.ToLower();
+        var existing = await db.ChargingApps
+            .FirstOrDefaultAsync(a => a.VehicleId == vehicleId && a.Name.ToLower() == lower, ct);
+        if (existing is not null) return existing.Name;
+        db.ChargingApps.Add(new ChargingApp
+        {
+            VehicleId = vehicleId,
+            Name = name,
+            Credit = 0,
+            CreatedAt = now,
+            UpdatedAt = now,
+        });
+        return name;
+    }
+
+    /// <summary>
+    /// When a charge at a place gets an app name, other charges at that same place with no app
+    /// name inherit it. Charges that already have an app are left alone.
+    /// </summary>
+    private static async Task ApplyAppToStationAsync(
+        AppDbContext db, int vehicleId, ChargingPlan plan, DateTime now, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(plan.AppName)) return;
+        var appName = plan.AppName;
+        List<ChargingPlan> matches;
+        if (!string.IsNullOrWhiteSpace(plan.LocationName))
+        {
+            var lower = plan.LocationName.Trim().ToLower();
+            matches = await db.ChargingPlans
+                .Where(p => p.VehicleId == vehicleId && p.Id != plan.Id
+                    && (p.AppName == null || p.AppName == "")
+                    && p.LocationName != null && p.LocationName.ToLower() == lower)
+                .ToListAsync(ct);
+        }
+        else if (plan.Latitude is { } latitude && plan.Longitude is { } longitude)
+        {
+            matches = await db.ChargingPlans
+                .Where(p => p.VehicleId == vehicleId && p.Id != plan.Id
+                    && (p.AppName == null || p.AppName == "")
+                    && p.Latitude == latitude && p.Longitude == longitude)
+                .ToListAsync(ct);
+        }
+        else
+        {
+            return;
+        }
+
+        if (matches.Count == 0) return;
+        foreach (var match in matches)
+        {
+            match.AppName = appName;
+            match.UpdatedAt = now;
+        }
+        await db.SaveChangesAsync(ct);
+    }
+
     private static DateTime AsUtc(DateTime value) =>
         value.Kind == DateTimeKind.Unspecified
             ? DateTime.SpecifyKind(value, DateTimeKind.Utc)
@@ -188,6 +255,8 @@ internal static class ChargingPlanEndpoints
             return new("chargingPlan.manualCost", "Cost cannot be negative");
         if (req.LocationName is { Length: > 200 })
             return new("chargingPlan.manualLocation", "Location name must be 200 characters or fewer");
+        if (req.AppName?.Trim() is { Length: > ChargingPlanLimits.AppNameMaxLength })
+            return new("chargingPlan.manualApp", $"App name must be {ChargingPlanLimits.AppNameMaxLength} characters or fewer");
         if ((req.Latitude is null) != (req.Longitude is null))
             return new("chargingPlan.manualLocation", "Set both latitude and longitude, or neither");
         if (req.Latitude is { } lat && (!double.IsFinite(lat) || lat is < -90 or > 90))
@@ -218,7 +287,7 @@ internal static class ChargingPlanEndpoints
         p.Id, p.StartedAt, p.ChargingStartedAt, p.EndedAt, p.StartSocPercent, p.TargetSocPercent,
         p.AutoStop, p.ChargerType, p.StartPowerKw, p.ActivationFee, p.PricePerKwh,
         p.IdlePricePerMinute, p.IdleGraceMinutes, p.FinalSocPercent, p.EnergyKwh,
-        p.TotalCost, p.TargetReached, p.StopReason, p.IsManual, p.LocationName, p.Latitude, p.Longitude);
+        p.TotalCost, p.TargetReached, p.StopReason, p.IsManual, p.LocationName, p.AppName, p.Latitude, p.Longitude);
 }
 
 public sealed record ChargingPlanRequest(
@@ -253,10 +322,12 @@ public sealed record ChargingPlanDto(
     string? StopReason,
     bool IsManual,
     string? LocationName,
+    string? AppName,
     double? Latitude,
     double? Longitude);
 
 /// <summary>A past charge entered in the Planner: no live session, just the date, energy and cost.</summary>
 public sealed record ManualChargingRequest(
     DateTime PerformedAt, double EnergyKwh, double TotalCost,
-    string? LocationName = null, double? Latitude = null, double? Longitude = null);
+    string? LocationName = null, double? Latitude = null, double? Longitude = null,
+    string? AppName = null);

@@ -15,6 +15,7 @@ import {
 } from '@/composables/usePwaAlertNotifications'
 import { useUiSettingsStore } from '@/stores/settingsUi'
 import { safetyApi, type SafetyAlert } from '@/services/safetyApi'
+import { chargingAppsApi, type ChargingApp } from '@/services/chargingAppsApi'
 import {
   chargingPlanApi,
   type ChargingPlan,
@@ -63,6 +64,7 @@ const planHistory = ref<ChargingPlan[]>([])
 const chargeSession = ref<ChargeSession | null>(null)
 const maintenance = ref<MaintenanceItem[]>([])
 const dailyStats = ref<DailyStat[]>([])
+const chargingApps = ref<ChargingApp[]>([])
 const nearestStationPowerKw = ref<number | null>(null)
 
 function savedText(key: string, fallback: string): string {
@@ -231,6 +233,7 @@ const chargeStartSocPercent = computed(() => {
   return null
 })
 const canRegister = computed(() => mode.value === 'charging' && chargedEnergyKwh.value > 0.1)
+const appsWithCredit = computed(() => chargingApps.value.filter((app) => app.credit > 0))
 const chargingPowerLabel = computed(() => {
   const car = status.value
   if (!car) return ''
@@ -509,6 +512,15 @@ async function fetchMaintenance() {
   }
 }
 
+async function fetchChargingApps() {
+  if (!vin.value) return
+  try {
+    chargingApps.value = await chargingAppsApi.list(vin.value)
+  } catch {
+    // Keeps the previous balances.
+  }
+}
+
 async function fetchStats() {
   if (!vin.value) return
   const today = new Date()
@@ -542,6 +554,7 @@ async function load() {
     fetchMaintenance(),
     fetchStats(),
     fetchChargeSession(),
+    fetchChargingApps(),
   ])
   maybeAutoRefresh()
 }
@@ -567,6 +580,7 @@ onMounted(() => {
     void fetchMaintenance()
     void fetchStats()
     if (mode.value === 'charging') void fetchChargeSession()
+    void fetchChargingApps()
   }, 60_000)
 })
 
@@ -583,6 +597,7 @@ watch(vin, () => {
   void fetchPlans()
   void fetchMaintenance()
   void fetchStats()
+  void fetchChargingApps()
 })
 
 watch(
@@ -972,6 +987,16 @@ async function applyPlan() {
           </div>
         </div>
 
+        <section v-if="appsWithCredit.length > 0" class="card home-credits">
+          <h2>{{ t('home.appCreditsTitle') }}</h2>
+          <ul class="home-credits__list">
+            <li v-for="app in appsWithCredit" :key="app.id">
+              <span>{{ app.name }}</span>
+              <strong>{{ formatMoney(app.credit) }}</strong>
+            </li>
+          </ul>
+        </section>
+
         <section class="card home-mode">
           <h2>{{ t('home.tariffs') }}</h2>
           <div class="home-fields">
@@ -1007,9 +1032,6 @@ async function applyPlan() {
             <span>{{ t('home.priceMax') }}</span>
             <strong>{{ formatMoney(priceHistoryStats.max) }}</strong>
           </div>
-          <p class="home-note">
-            {{ t('home.priceHistoryCountValue', { count: priceHistoryStats.count }) }}
-          </p>
         </div>
 
         <section class="card home-forecast">
@@ -1117,6 +1139,7 @@ async function applyPlan() {
               <span :class="{ 'home-history__manual-date': plan.isManual }">
                 {{ formatPlanDate(plan) }}
                 <template v-if="planLocation(plan)"> · {{ planLocation(plan) }}</template>
+                <template v-if="plan.appName"> · {{ plan.appName }}</template>
               </span>
               <template v-if="plan.isManual">
                 <span>{{ t('home.manualEntry') }}</span>

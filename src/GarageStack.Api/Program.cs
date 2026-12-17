@@ -196,6 +196,7 @@ try
     app.MapAutoLockEndpoints();
     app.MapSafetyEndpoints();
     app.MapChargingPlanEndpoints();
+    app.MapChargingAppEndpoints();
     app.MapCommutePlaceEndpoints();
     app.MapFavouriteRouteEndpoints();
     app.MapRdwEndpoints();

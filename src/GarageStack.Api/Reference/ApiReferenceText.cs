@@ -85,6 +85,7 @@ internal static class ApiReferenceText
         ["Walk-away locking"] = "Locking a car left unlocked: the Worker locks it once its polls, or the phone moving away from it, say the driver has gone.",
         ["Safety"] = "Server-side safety alerts for the iPhone app: heated seat or steering wheel in a hot cabin, unlocked while parked, and dipped beam off while driving. A pending action can be cancelled before its 30 second deadline.",
         ["Charging plans"] = "Charging targets and tariff inputs from the iPhone app, and the charging history the server keeps.",
+        ["Charging apps"] = "The user's charging app names and the credit balance kept for each. Charges link to an app by name.",
         ["Commute places"] = "Home and work places. Trips between them are labelled as commutes, unless someone chose a purpose.",
         ["Favourite routes"] = "Drives the driver makes again and again, saved by their two ends. Every trip between them is a run of the route, and the runs are compared.",
         ["RDW"] = "The Dutch registration: APK, insurance and recalls. Answers 404 `rdw.disabled` unless RDW_ENABLED is set.",
