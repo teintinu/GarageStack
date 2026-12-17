@@ -101,7 +101,9 @@
     "pendingTitle": "Cargas pendientes",
     "pendingHint": "El servidor guardó la carga y el GPS. Completa el puesto, la app y el coste para registrarla en el historial.",
     "completePending": "Completar registro",
-    "gpsCaptured": "GPS {coords}"
+    "gpsCaptured": "GPS {coords}",
+    "pendingInProgress": "En curso",
+    "pendingDetails": "Indicar puesto y app"
   },
   "dashboard": {
     "title": "Panel",
@@ -1482,7 +1484,11 @@
       "pendingTitle": "Completar carga",
       "pendingSubtitle": "Revisa el puesto y la app detectados y completa los datos que faltan para registrar esta carga.",
       "pendingGps": "GPS del coche: {coords}",
-      "pendingSubmit": "Registrar carga"
+      "pendingSubmit": "Registrar carga",
+      "pendingActiveTitle": "Indicar puesto y app",
+      "pendingActiveSubtitle": "La carga sigue en curso. Revisa el puesto y la app detectados; la energía y el coste se calcularán al terminar.",
+      "pendingActiveHint": "La carga sigue en curso. Aquí indicas el puesto y la app; la energía y el coste quedan para después.",
+      "pendingActiveSubmit": "Guardar puesto y app"
     }
   },
   "climateSchedules": {
@@ -1958,6 +1964,8 @@
     "appCreditsTitle": "Créditos en apps",
     "pendingTitle": "Cargas pendientes",
     "pendingHint": "Registra las cargas que dejaste para después. El GPS y los datos de la carga están guardados.",
-    "completePending": "Completar"
+    "completePending": "Completar",
+    "pendingInProgress": "En curso",
+    "pendingDetails": "Indicar puesto y app"
   }
 }

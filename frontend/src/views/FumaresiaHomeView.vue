@@ -1033,12 +1033,15 @@ async function applyPlan() {
               <div class="home-pending__info">
                 <strong>{{ formatPlanDate(plan) }}</strong>
                 <span class="text-muted text-xs">
-                  {{ kilowattHours(plan.energyKwh ?? 0) }}
+                  <template v-if="plan.endedAt === null">{{
+                    t('home.pendingInProgress')
+                  }}</template>
+                  <template v-else>{{ kilowattHours(plan.energyKwh ?? 0) }}</template>
                   <template v-if="planLocation(plan)"> · {{ planLocation(plan) }}</template>
                 </span>
               </div>
               <button type="button" class="btn btn-primary btn-sm" @click="openPending(plan)">
-                {{ t('home.completePending') }}
+                {{ plan.endedAt === null ? t('home.pendingDetails') : t('home.completePending') }}
               </button>
             </li>
           </ul>

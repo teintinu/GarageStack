@@ -179,6 +179,34 @@ internal static class ChargingPlanEndpoints
         .Produces(StatusCodes.Status404NotFound)
         .WithSummary("Edit a manually recorded entry or complete a pending charge");
 
+        group.MapPut("/{id:long}/details", async (
+            HttpContext httpContext, long id, PendingChargingDetailsRequest req, AppDbContext db,
+            GeocodeService geocoder, TimeProvider clock, CancellationToken ct) =>
+        {
+            var vehicle = httpContext.ResolvedVehicle();
+            var plan = await db.ChargingPlans.FirstOrDefaultAsync(p => p.Id == id && p.VehicleId == vehicle.Id, ct);
+            if (plan is null) return Results.NotFound();
+            if (!plan.IsPending)
+                return ApiProblems.BadRequest(new("chargingPlan.pendingOnly", "Only pending charges can take station details"));
+            if (ValidatePendingDetails(req) is { } error) return ApiProblems.BadRequest(error);
+
+            var now = clock.GetUtcNow().UtcDateTime;
+            var appName = await ResolveChargingAppAsync(db, vehicle.Id, req.AppName, now, ct);
+            plan.LocationName = string.IsNullOrWhiteSpace(req.LocationName) ? null : req.LocationName.Trim();
+            plan.AppName = appName;
+            plan.Latitude = req.Latitude;
+            plan.Longitude = req.Longitude;
+            plan.City = await ResolveCityAsync(geocoder, req.Latitude, req.Longitude, ct);
+            plan.UpdatedAt = now;
+            await db.SaveChangesAsync(ct);
+            await ApplyAppToStationAsync(db, vehicle.Id, plan, now, ct);
+            return Results.Ok(ToDto(plan));
+        })
+        .Produces<ChargingPlanDto>()
+        .ProducesProblem(StatusCodes.Status400BadRequest)
+        .Produces(StatusCodes.Status404NotFound)
+        .WithSummary("Fill in the station and app of a pending charge while it is still charging");
+
         group.MapPost("/{id:long}/finish", async (
             HttpContext httpContext, long id, AppDbContext db, ITelemetryRepository telemetry,
             TimeProvider clock, CancellationToken ct) =>
@@ -289,6 +317,21 @@ internal static class ChargingPlanEndpoints
             ? DateTime.SpecifyKind(value, DateTimeKind.Utc)
             : value.ToUniversalTime();
 
+    private static ValidationError? ValidatePendingDetails(PendingChargingDetailsRequest req)
+    {
+        if (req.LocationName is { Length: > 200 })
+            return new("chargingPlan.manualLocation", "Location name must be 200 characters or fewer");
+        if (req.AppName?.Trim() is { Length: > ChargingPlanLimits.AppNameMaxLength })
+            return new("chargingPlan.manualApp", $"App name must be {ChargingPlanLimits.AppNameMaxLength} characters or fewer");
+        if ((req.Latitude is null) != (req.Longitude is null))
+            return new("chargingPlan.manualLocation", "Set both latitude and longitude, or neither");
+        if (req.Latitude is { } lat && (!double.IsFinite(lat) || lat is < -90 or > 90))
+            return new("chargingPlan.manualLocation", "Latitude must be between -90 and 90");
+        if (req.Longitude is { } lng && (!double.IsFinite(lng) || lng is < -180 or > 180))
+            return new("chargingPlan.manualLocation", "Longitude must be between -180 and 180");
+        return null;
+    }
+
     private static ValidationError? ValidateManual(ManualChargingRequest req, DateTime now)
     {
         if (AsUtc(req.PerformedAt) > now.AddDays(1))
@@ -377,5 +420,9 @@ public sealed record ChargingPlanDto(
 /// <summary>A past charge entered in the Planner: no live session, just the date, energy and cost.</summary>
 public sealed record ManualChargingRequest(
     DateTime PerformedAt, double EnergyKwh, double TotalCost,
+    string? LocationName = null, double? Latitude = null, double? Longitude = null,
+    string? AppName = null);
+
+public sealed record PendingChargingDetailsRequest(
     string? LocationName = null, double? Latitude = null, double? Longitude = null,
     string? AppName = null);

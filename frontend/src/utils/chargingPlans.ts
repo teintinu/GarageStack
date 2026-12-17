@@ -16,7 +16,7 @@ export function newestFinishedCharges(plans: readonly ChargingPlan[]): ChargingP
 /** Auto-captured charges that have ended but still need station, app or cost filled in. */
 export function newestPendingCharges(plans: readonly ChargingPlan[]): ChargingPlan[] {
   return plans
-    .filter((plan) => plan.isPending && plan.endedAt !== null)
+    .filter((plan) => plan.isPending)
     .slice()
     .sort((a, b) => chargingPlanTime(b) - chargingPlanTime(a))
 }

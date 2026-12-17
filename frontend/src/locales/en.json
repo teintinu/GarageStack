@@ -101,7 +101,9 @@
     "pendingTitle": "Pending charges",
     "pendingHint": "The server kept the charge and its GPS. Complete the station, app and cost to register it in history.",
     "completePending": "Complete registration",
-    "gpsCaptured": "GPS {coords}"
+    "gpsCaptured": "GPS {coords}",
+    "pendingInProgress": "In progress",
+    "pendingDetails": "Add station and app"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -1482,7 +1484,11 @@
       "pendingTitle": "Complete charge",
       "pendingSubtitle": "Check the detected station and app, then fill in what is missing to register this charge.",
       "pendingGps": "Car GPS: {coords}",
-      "pendingSubmit": "Register charge"
+      "pendingSubmit": "Register charge",
+      "pendingActiveTitle": "Add station and app",
+      "pendingActiveSubtitle": "The charge is still running. Check the detected station and app; energy and cost will be calculated when it ends.",
+      "pendingActiveHint": "The charge is still running. Fill in the station and app here; energy and cost come later.",
+      "pendingActiveSubmit": "Save station and app"
     }
   },
   "climateSchedules": {
@@ -1958,6 +1964,8 @@
     "appCreditsTitle": "App credits",
     "pendingTitle": "Pending charges",
     "pendingHint": "Register the charges you left for later. The GPS and charge data are kept.",
-    "completePending": "Complete"
+    "completePending": "Complete",
+    "pendingInProgress": "In progress",
+    "pendingDetails": "Add station and app"
   }
 }

@@ -43,22 +43,27 @@ const today = localDateKey(new Date())
 const currency = computed(() => currencySymbol(settings.effectiveCurrency))
 const editing = computed(() => props.plan != null)
 const isPending = computed(() => props.plan?.isPending === true)
+const pendingActive = computed(() => isPending.value && props.plan?.endedAt === null)
 const pendingGps = computed(() => {
   const plan = props.plan
   if (!plan || plan.gpsLatitude === null || plan.gpsLongitude === null) return null
   return `${plan.gpsLatitude.toFixed(5)}, ${plan.gpsLongitude.toFixed(5)}`
 })
 const title = computed(() =>
-  isPending.value
-    ? t('planner.manualCharging.pendingTitle')
-    : editing.value
-      ? t('planner.manualCharging.editTitle')
-      : t('planner.manualCharging.title'),
+  pendingActive.value
+    ? t('planner.manualCharging.pendingActiveTitle')
+    : isPending.value
+      ? t('planner.manualCharging.pendingTitle')
+      : editing.value
+        ? t('planner.manualCharging.editTitle')
+        : t('planner.manualCharging.title'),
 )
 const subtitle = computed(() =>
-  isPending.value
-    ? t('planner.manualCharging.pendingSubtitle')
-    : t('planner.manualCharging.subtitle'),
+  pendingActive.value
+    ? t('planner.manualCharging.pendingActiveSubtitle')
+    : isPending.value
+      ? t('planner.manualCharging.pendingSubtitle')
+      : t('planner.manualCharging.subtitle'),
 )
 
 async function loadUsedApps() {
@@ -216,6 +221,25 @@ function close() {
 async function submit() {
   if (saving.value) return
   error.value = null
+  if (pendingActive.value && props.plan) {
+    const coords = chosen.value
+    saving.value = true
+    try {
+      await chargingPlanApi.updatePendingDetails(props.vin, props.plan.id, {
+        locationName: locationName.value.trim() || null,
+        appName: appName.value.trim() || null,
+        latitude: coords?.[0] ?? null,
+        longitude: coords?.[1] ?? null,
+      })
+      emit('saved')
+      emit('close')
+    } catch (e) {
+      error.value = errorMessage(e)
+    } finally {
+      saving.value = false
+    }
+    return
+  }
   const energy = parseDecimalText(energyText.value)
   const price = parseDecimalText(priceText.value)
   const cost = costText.value.trim() ? parseDecimalText(costText.value) : energy * price
@@ -282,7 +306,10 @@ async function submit() {
           required
         />
       </div>
-      <div class="manual-charging__numbers">
+      <p v-if="pendingActive" class="text-muted text-sm">
+        {{ t('planner.manualCharging.pendingActiveHint') }}
+      </p>
+      <div v-if="!pendingActive" class="manual-charging__numbers">
         <div class="form-group">
           <label for="manual-charging-energy">{{ t('planner.manualCharging.energy') }}</label>
           <input
@@ -322,7 +349,9 @@ async function submit() {
           />
         </div>
       </div>
-      <p class="text-muted text-xs">{{ t('planner.manualCharging.freeChargeHint') }}</p>
+      <p v-if="!pendingActive" class="text-muted text-xs">
+        {{ t('planner.manualCharging.freeChargeHint') }}
+      </p>
 
       <div class="form-group manual-charging__app">
         <label for="manual-charging-app">{{ t('planner.manualCharging.appLabel') }}</label>
@@ -381,7 +410,11 @@ async function submit() {
       </button>
       <button type="submit" form="manual-charging-form" class="btn btn-primary" :disabled="saving">
         {{
-          isPending ? t('planner.manualCharging.pendingSubmit') : t('planner.manualCharging.submit')
+          pendingActive
+            ? t('planner.manualCharging.pendingActiveSubmit')
+            : isPending
+              ? t('planner.manualCharging.pendingSubmit')
+              : t('planner.manualCharging.submit')
         }}
       </button>
     </template>

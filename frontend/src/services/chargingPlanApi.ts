@@ -46,6 +46,13 @@ export interface ChargingPlan {
   gpsLongitude: number | null
 }
 
+export interface PendingChargingDetailsRequest {
+  locationName?: string | null
+  latitude?: number | null
+  longitude?: number | null
+  appName?: string | null
+}
+
 export interface ManualChargingRequest {
   performedAt: string
   energyKwh: number
@@ -68,7 +75,10 @@ export const chargingPlanApi = {
   /** Records a past charge by hand, so old charges feed the history and cost per 100 km. */
   manual: (vin: string, body: ManualChargingRequest) =>
     requestJson<ChargingPlan>(`/api/vehicles/${vin}/charging-plans/manual`, 'POST', body),
-  /** Edits a charge that was entered by hand. */
+  /** Fills in station and app while a pending charge is still running. */
+  updatePendingDetails: (vin: string, id: number, body: PendingChargingDetailsRequest) =>
+    requestJson<ChargingPlan>(`/api/vehicles/${vin}/charging-plans/${id}/details`, 'PUT', body),
+  /** Edits a charge that was entered by hand, or completes a pending one. */
   updateManual: (vin: string, id: number, body: ManualChargingRequest) =>
     requestJson<ChargingPlan>(`/api/vehicles/${vin}/charging-plans/${id}`, 'PUT', body),
 }

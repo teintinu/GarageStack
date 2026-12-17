@@ -341,7 +341,10 @@ watch(charges, (now) => {
           <div class="charge-history-pending__info">
             <strong>{{ formatPlanDate(plan) }}</strong>
             <span class="text-muted text-sm">
-              {{ formatNumber(plan.energyKwh ?? 0, 1) }} kWh
+              <template v-if="plan.endedAt === null">
+                {{ t('chargeHistory.pendingInProgress') }}
+              </template>
+              <template v-else>{{ formatNumber(plan.energyKwh ?? 0, 1) }} kWh</template>
               <template v-if="planLocation(plan)"> · {{ planLocation(plan) }}</template>
               <template v-if="planGps(plan)">
                 · {{ t('chargeHistory.gpsCaptured', { coords: planGps(plan) }) }}</template
@@ -349,7 +352,11 @@ watch(charges, (now) => {
             </span>
           </div>
           <button type="button" class="btn btn-primary btn-sm" @click="openEdit(plan)">
-            {{ t('chargeHistory.completePending') }}
+            {{
+              plan.endedAt === null
+                ? t('chargeHistory.pendingDetails')
+                : t('chargeHistory.completePending')
+            }}
           </button>
         </li>
       </ul>

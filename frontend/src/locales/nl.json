@@ -101,7 +101,9 @@
     "pendingTitle": "Openstaande laadsessies",
     "pendingHint": "De server bewaarde de laadsessie en de GPS. Vul het station, de app en de kosten in om de sessie te registreren.",
     "completePending": "Registratie voltooien",
-    "gpsCaptured": "GPS {coords}"
+    "gpsCaptured": "GPS {coords}",
+    "pendingInProgress": "Bezig",
+    "pendingDetails": "Station en app invullen"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -1482,7 +1484,11 @@
       "pendingTitle": "Laadsessie voltooien",
       "pendingSubtitle": "Controleer het gedetecteerde station en de app en vul de ontbrekende gegevens in om deze sessie te registreren.",
       "pendingGps": "GPS van de auto: {coords}",
-      "pendingSubmit": "Laadsessie registreren"
+      "pendingSubmit": "Laadsessie registreren",
+      "pendingActiveTitle": "Station en app invullen",
+      "pendingActiveSubtitle": "De laadsessie loopt nog. Controleer het gedetecteerde station en de app; energie en kosten worden berekend als de sessie eindigt.",
+      "pendingActiveHint": "De laadsessie loopt nog. Vul hier het station en de app in; energie en kosten volgen later.",
+      "pendingActiveSubmit": "Station en app opslaan"
     }
   },
   "climateSchedules": {
@@ -1958,6 +1964,8 @@
     "appCreditsTitle": "Tegoed bij apps",
     "pendingTitle": "Openstaande laadsessies",
     "pendingHint": "Registreer de laadsessies die je hebt uitgesteld. De GPS en laadgegevens zijn bewaard.",
-    "completePending": "Voltooien"
+    "completePending": "Voltooien",
+    "pendingInProgress": "Bezig",
+    "pendingDetails": "Station en app invullen"
   }
 }

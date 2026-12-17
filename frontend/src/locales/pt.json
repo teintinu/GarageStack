@@ -101,7 +101,9 @@
     "pendingTitle": "Carregamentos pendentes",
     "pendingHint": "O servidor guardou o carregamento e o GPS. Complete o posto, o app e o custo para registrá-lo no histórico.",
     "completePending": "Concluir registro",
-    "gpsCaptured": "GPS {coords}"
+    "gpsCaptured": "GPS {coords}",
+    "pendingInProgress": "Em andamento",
+    "pendingDetails": "Informar posto e app"
   },
   "dashboard": {
     "title": "Painel",
@@ -1482,7 +1484,11 @@
       "pendingTitle": "Concluir carregamento",
       "pendingSubtitle": "Confira o posto e o app detectados e complete os dados que faltam para registrar esta recarga.",
       "pendingGps": "GPS do carro: {coords}",
-      "pendingSubmit": "Registrar carregamento"
+      "pendingSubmit": "Registrar carregamento",
+      "pendingActiveTitle": "Informar posto e app",
+      "pendingActiveSubtitle": "A recarga ainda está em andamento. Confira o posto e o app detectados; a energia e o custo serão calculados quando ela terminar.",
+      "pendingActiveHint": "A recarga ainda está em andamento. Aqui você informa o posto e o app; a energia e o custo ficam para depois.",
+      "pendingActiveSubmit": "Salvar posto e app"
     }
   },
   "climateSchedules": {
@@ -1958,6 +1964,8 @@
     "appCreditsTitle": "Créditos nos apps",
     "pendingTitle": "Carregamentos pendentes",
     "pendingHint": "Registre os carregamentos que ficaram para depois. O GPS e os dados da recarga estão guardados.",
-    "completePending": "Concluir"
+    "completePending": "Concluir",
+    "pendingInProgress": "Em andamento",
+    "pendingDetails": "Informar posto e app"
   }
 }
