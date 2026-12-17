@@ -99,3 +99,31 @@ export function chargeLocations(plans: readonly ChargeLocationPlan[]): ChargeLoc
     })
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
 }
+
+export interface ChargePriceThresholds {
+  low: number
+  high: number
+}
+
+/**
+ * The two price thresholds behind the marker levels, so the map legend can show R$ values
+ * instead of standard-deviation wording. Null when fewer than two priced places or no spread.
+ */
+export function chargePriceThresholds(
+  plans: readonly ChargeLocationPlan[],
+): ChargePriceThresholds | null {
+  const prices = chargeLocations(plans)
+    .map((location) => location.averagePrice)
+    .filter((price): price is number => price !== null)
+  if (prices.length <= 1) return null
+  const middle = median(prices)
+  const mean = prices.reduce((sum, price) => sum + price, 0) / prices.length
+  const standardDeviation = Math.sqrt(
+    prices.reduce((sum, price) => sum + (price - mean) ** 2, 0) / prices.length,
+  )
+  if (standardDeviation <= 0) return null
+  return {
+    low: Math.max(0, middle - standardDeviation),
+    high: middle + standardDeviation,
+  }
+}

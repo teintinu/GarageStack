@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { chargeLocations } from '@/utils/chargeLocations'
+import { chargeLocations, chargePriceThresholds } from '@/utils/chargeLocations'
 
 function plan(name: string | null, cost: number, energy: number) {
   return {
@@ -32,6 +32,17 @@ describe('chargeLocations', () => {
     expect(locations.find((location) => location.name === 'Barato')?.level).toBe('low')
     expect(locations.find((location) => location.name === 'Medio')?.level).toBe('mid')
     expect(locations.find((location) => location.name === 'Caro')?.level).toBe('high')
+  })
+
+  it('returns the median plus/minus one standard deviation in currency values', () => {
+    const thresholds = chargePriceThresholds([
+      plan('Barato', 10, 10),
+      plan('Medio', 20, 10),
+      plan('Caro', 30, 10),
+    ])
+    expect(thresholds?.low).toBeCloseTo(2 - Math.sqrt(2 / 3), 5)
+    expect(thresholds?.high).toBeCloseTo(2 + Math.sqrt(2 / 3), 5)
+    expect(chargePriceThresholds([plan('Unico', 10, 10)])).toBeNull()
   })
 
   it('keeps locations without cost data in the middle and groups unnamed by coordinates', () => {

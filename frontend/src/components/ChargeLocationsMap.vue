@@ -8,7 +8,7 @@ import { useUiSettingsStore } from '@/stores/settingsUi'
 import { useLeafletMap } from '@/composables/useLeafletMap'
 import { useBasemap } from '@/composables/useBasemap'
 import { useReverseGeocode } from '@/composables/useReverseGeocode'
-import { chargeLocations } from '@/utils/chargeLocations'
+import { chargeLocations, chargePriceThresholds } from '@/utils/chargeLocations'
 import { formatCurrency } from '@/utils/currency'
 import { DEFAULT_MAP_CENTER, fitToPoints, type LeafletMap } from '@/utils/leaflet'
 
@@ -17,6 +17,7 @@ const { t } = useI18n()
 const settings = useUiSettingsStore()
 const { requestPlaces, placeFor } = useReverseGeocode()
 const locations = computed(() => chargeLocations(props.plans))
+const priceThresholds = computed(() => chargePriceThresholds(props.plans))
 const center = computed<[number, number]>(() => {
   const first = locations.value[0]
   return first ? [first.latitude, first.longitude] : DEFAULT_MAP_CENTER
@@ -169,18 +170,31 @@ onUnmounted(() => {
           </LMarker>
         </LMap>
       </div>
-      <ul class="charge-locations__legend">
+      <ul v-if="priceThresholds" class="charge-locations__legend">
         <li>
           <span class="charge-locations__dot charge-locations__dot--low"></span>
-          {{ t('chargeHistory.priceLow') }}
+          {{
+            t('chargeHistory.priceLow', {
+              low: formatCurrency(priceThresholds.low, settings.effectiveCurrency),
+            })
+          }}
         </li>
         <li>
           <span class="charge-locations__dot charge-locations__dot--mid"></span>
-          {{ t('chargeHistory.priceMid') }}
+          {{
+            t('chargeHistory.priceMid', {
+              low: formatCurrency(priceThresholds.low, settings.effectiveCurrency),
+              high: formatCurrency(priceThresholds.high, settings.effectiveCurrency),
+            })
+          }}
         </li>
         <li>
           <span class="charge-locations__dot charge-locations__dot--high"></span>
-          {{ t('chargeHistory.priceHigh') }}
+          {{
+            t('chargeHistory.priceHigh', {
+              high: formatCurrency(priceThresholds.high, settings.effectiveCurrency),
+            })
+          }}
         </li>
       </ul>
     </template>
