@@ -1451,7 +1451,10 @@
       "editTitle": "Editar carregamento",
       "searchAction": "Pesquisar",
       "searchNear": "Eletropostos perto de {place}",
-      "searchError": "Não foi possível pesquisar esse local."
+      "searchError": "Não foi possível pesquisar esse local.",
+      "pickerTitle": "Escolher eletroposto ou local",
+      "usePlace": "Usar este local",
+      "freeChargeHint": "Deixe custo e preço em branco, ou use 0, para carregamentos gratuitos em casa, hotel ou tomada emprestada."
     }
   },
   "climateSchedules": {

@@ -1451,7 +1451,10 @@
       "editTitle": "Laadsessie bewerken",
       "searchAction": "Zoeken",
       "searchNear": "Laadpalen in de buurt van {place}",
-      "searchError": "Kon die plaats niet zoeken."
+      "searchError": "Kon die plaats niet zoeken.",
+      "pickerTitle": "Laadpaal of plaats kiezen",
+      "usePlace": "Deze plaats gebruiken",
+      "freeChargeHint": "Laat kosten en prijs leeg, of gebruik 0, voor gratis laden thuis, in een hotel of via een geleend stopcontact."
     }
   },
   "climateSchedules": {

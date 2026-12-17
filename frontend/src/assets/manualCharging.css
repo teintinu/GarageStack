@@ -10,14 +10,6 @@
   min-width: 0;
 }
 
-.manual-charging__location-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.4rem;
-}
-
 .manual-charging__map {
   width: 100%;
   height: 220px;
@@ -38,9 +30,8 @@
 
 .manual-charging__station {
   display: flex;
-  flex-direction: column;
   align-items: flex-start;
-  gap: 0.1rem;
+  gap: 0.5rem;
   width: 100%;
   padding: 0.45rem 0.55rem;
   border: 1px solid var(--color-border);
@@ -49,6 +40,20 @@
   color: var(--color-text);
   text-align: left;
   cursor: pointer;
+}
+
+.manual-charging__station-icon {
+  flex: 0 0 auto;
+  margin-top: 0.1rem;
+  color: var(--color-primary);
+}
+
+.manual-charging__station-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.1rem;
+  min-width: 0;
 }
 
 .manual-charging__station--selected {
@@ -129,6 +134,12 @@
   background: var(--color-warning);
 }
 
+.manual-charging__pin svg {
+  width: 0.85rem;
+  height: 0.85rem;
+  color: #fff;
+}
+
 .manual-charging__chosen-pin {
   background: var(--color-danger);
   border: 2px solid #fff;
@@ -148,4 +159,83 @@
 
 .manual-charging__search-row .btn {
   flex: 0 0 auto;
+}
+
+.manual-charging__location-button {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: var(--touch-target);
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.manual-charging__location-button span {
+  overflow-wrap: anywhere;
+}
+
+.station-picker-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgb(0 0 0 / 55%);
+}
+
+.station-picker-popover {
+  display: flex;
+  flex-direction: column;
+  width: min(58rem, 100%);
+  max-height: min(52rem, calc(100dvh - 2rem));
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-pop);
+  overflow: hidden;
+}
+
+.station-picker-popover__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.station-picker-popover__header h3 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.station-picker-popover__body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem;
+  overflow-y: auto;
+}
+
+.station-picker-popover__footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border-top: 1px solid var(--color-border);
+}
+
+@media (width >= 768px) {
+  .station-picker-popover__body {
+    padding: 1.25rem;
+  }
 }

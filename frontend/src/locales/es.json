@@ -1451,7 +1451,10 @@
       "editTitle": "Editar carga",
       "searchAction": "Buscar",
       "searchNear": "Cargadores cerca de {place}",
-      "searchError": "No se pudo buscar ese lugar."
+      "searchError": "No se pudo buscar ese lugar.",
+      "pickerTitle": "Elegir cargador o lugar",
+      "usePlace": "Usar este lugar",
+      "freeChargeHint": "Deja el coste y el precio en blanco, o usa 0, para cargas gratuitas en casa, un hotel o un enchufe prestado."
     }
   },
   "climateSchedules": {

@@ -1451,7 +1451,10 @@
       "editTitle": "Edit charge",
       "searchAction": "Search",
       "searchNear": "Charging stations near {place}",
-      "searchError": "Could not search for that place."
+      "searchError": "Could not search for that place.",
+      "pickerTitle": "Choose charging station or place",
+      "usePlace": "Use this place",
+      "freeChargeHint": "Leave cost and price blank, or use 0, for free charges at home, a hotel or a borrowed outlet."
     }
   },
   "climateSchedules": {
