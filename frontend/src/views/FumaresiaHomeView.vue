@@ -818,7 +818,7 @@ async function applyPlan() {
   planError.value = false
   planApplied.value = false
   try {
-    await chargingPlanApi.apply(vin.value, {
+    const applied = await chargingPlanApi.apply(vin.value, {
       targetSocPercent: planTarget.value,
       autoStop: planTarget.value === 100 ? true : planAutoStop.value,
       chargerType: chargerType.value,
@@ -831,6 +831,7 @@ async function applyPlan() {
     })
     planApplied.value = true
     await fetchPlans()
+    if (applied.isPending) pendingModalPlan.value = applied
   } catch {
     planError.value = true
   }
@@ -1025,10 +1026,13 @@ async function applyPlan() {
           </div>
         </div>
 
-        <section v-if="pendingPlans.length > 0" class="card home-pending">
-          <h2>{{ t('home.pendingTitle') }}</h2>
-          <p class="home-note">{{ t('home.pendingHint') }}</p>
-          <ul class="home-pending__list">
+        <section class="card home-pending">
+          <h2>{{ t('home.placeAppTitle') }}</h2>
+          <p v-if="pendingPlans.length === 0" class="home-note">
+            {{ t('home.placeAppEmpty') }}
+          </p>
+          <p v-else class="home-note">{{ t('home.pendingHint') }}</p>
+          <ul v-if="pendingPlans.length > 0" class="home-pending__list">
             <li v-for="plan in pendingPlans" :key="plan.id">
               <div class="home-pending__info">
                 <strong>{{ formatPlanDate(plan) }}</strong>
@@ -1147,16 +1151,6 @@ async function applyPlan() {
           <p v-if="planError" class="home-error">{{ t('home.planError') }}</p>
         </section>
 
-        <section v-if="appsWithCredit.length > 0" class="card home-credits">
-          <h2>{{ t('home.appCreditsTitle') }}</h2>
-          <ul class="home-credits__list">
-            <li v-for="app in appsWithCredit" :key="app.id">
-              <span>{{ app.name }}</span>
-              <strong>{{ formatMoney(app.credit) }}</strong>
-            </li>
-          </ul>
-        </section>
-
         <div v-if="priceHistoryStats" class="card home-price-stats">
           <div>
             <span>{{ t('home.priceMin') }}</span>
@@ -1172,6 +1166,16 @@ async function applyPlan() {
           </div>
         </div>
 
+        <section v-if="appsWithCredit.length > 0" class="card home-credits">
+          <h2>{{ t('home.appCreditsTitle') }}</h2>
+          <ul class="home-credits__list">
+            <li v-for="app in appsWithCredit" :key="app.id">
+              <span>{{ app.name }}</span>
+              <strong>{{ formatMoney(app.credit) }}</strong>
+            </li>
+          </ul>
+        </section>
+        
         <StatsChartCard
           v-if="priceHistogramChart"
           class="home-price-chart"

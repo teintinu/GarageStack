@@ -1873,7 +1873,7 @@
     "target": "Charge to",
     "target80": "80%",
     "target100": "100%",
-    "autoStop": "Stop automatically at {target}%",
+    "autoStop": "Stop at {target}%",
     "applyPlan": "Register charge",
     "planApplied": "Charge registered.",
     "planError": "Could not register the charge.",
@@ -1966,6 +1966,8 @@
     "pendingHint": "Register the charges you left for later. The GPS and charge data are kept.",
     "completePending": "Complete",
     "pendingInProgress": "In progress",
-    "pendingDetails": "Add station and app"
+    "pendingDetails": "Add station and app",
+    "placeAppTitle": "Station and app",
+    "placeAppEmpty": "When the car starts charging, the detected station and app appear here for you to fill in."
   }
 }

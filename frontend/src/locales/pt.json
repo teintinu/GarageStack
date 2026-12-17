@@ -1873,7 +1873,7 @@
     "target": "Carregar até",
     "target80": "80%",
     "target100": "100%",
-    "autoStop": "Parar sozinho ao atingir {target}%",
+    "autoStop": "Parar ao atingir {target}%",
     "applyPlan": "Registrar recarga",
     "planApplied": "Recarga registrada.",
     "planError": "Não foi possível registrar a recarga.",
@@ -1966,6 +1966,8 @@
     "pendingHint": "Registre os carregamentos que ficaram para depois. O GPS e os dados da recarga estão guardados.",
     "completePending": "Concluir",
     "pendingInProgress": "Em andamento",
-    "pendingDetails": "Informar posto e app"
+    "pendingDetails": "Informar posto e app",
+    "placeAppTitle": "Posto e app",
+    "placeAppEmpty": "Quando o carro começar a carregar, o posto e o app detectados aparecem aqui para você informar."
   }
 }

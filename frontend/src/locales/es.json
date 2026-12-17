@@ -1873,7 +1873,7 @@
     "target": "Cargar hasta",
     "target80": "80%",
     "target100": "100%",
-    "autoStop": "Parar automáticamente al alcanzar {target}%",
+    "autoStop": "Parar al alcanzar {target}%",
     "applyPlan": "Registrar carga",
     "planApplied": "Carga registrada.",
     "planError": "No se pudo registrar la carga.",
@@ -1966,6 +1966,8 @@
     "pendingHint": "Registra las cargas que dejaste para después. El GPS y los datos de la carga están guardados.",
     "completePending": "Completar",
     "pendingInProgress": "En curso",
-    "pendingDetails": "Indicar puesto y app"
+    "pendingDetails": "Indicar puesto y app",
+    "placeAppTitle": "Puesto y app",
+    "placeAppEmpty": "Cuando el coche empiece a cargar, el puesto y la app detectados aparecen aquí para que los indiques."
   }
 }

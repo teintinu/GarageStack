@@ -1966,6 +1966,8 @@
     "pendingHint": "Registreer de laadsessies die je hebt uitgesteld. De GPS en laadgegevens zijn bewaard.",
     "completePending": "Voltooien",
     "pendingInProgress": "Bezig",
-    "pendingDetails": "Station en app invullen"
+    "pendingDetails": "Station en app invullen",
+    "placeAppTitle": "Station en app",
+    "placeAppEmpty": "Wanneer de auto begint te laden, verschijnen het gedetecteerde station en de app hier om in te vullen."
   }
 }
