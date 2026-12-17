@@ -1031,31 +1031,6 @@ async function applyPlan() {
           </div>
         </section>
 
-        <section v-if="appsWithCredit.length > 0" class="card home-credits">
-          <h2>{{ t('home.appCreditsTitle') }}</h2>
-          <ul class="home-credits__list">
-            <li v-for="app in appsWithCredit" :key="app.id">
-              <span>{{ app.name }}</span>
-              <strong>{{ formatMoney(app.credit) }}</strong>
-            </li>
-          </ul>
-        </section>
-
-        <div v-if="priceHistoryStats" class="card home-price-stats">
-          <div>
-            <span>{{ t('home.priceMin') }}</span>
-            <strong>{{ formatMoney(priceHistoryStats.min) }}</strong>
-          </div>
-          <div>
-            <span>{{ t('home.priceMedian') }}</span>
-            <strong>{{ formatMoney(priceHistoryStats.median) }}</strong>
-          </div>
-          <div>
-            <span>{{ t('home.priceMax') }}</span>
-            <strong>{{ formatMoney(priceHistoryStats.max) }}</strong>
-          </div>
-        </div>
-
         <section class="card home-forecast">
           <h2>{{ t('home.forecastTitle', { target: planTarget }) }}</h2>
           <div class="home-plan__row">
@@ -1133,6 +1108,31 @@ async function applyPlan() {
           <p v-if="planApplied" class="home-success">{{ t('home.planApplied') }}</p>
           <p v-if="planError" class="home-error">{{ t('home.planError') }}</p>
         </section>
+
+        <section v-if="appsWithCredit.length > 0" class="card home-credits">
+          <h2>{{ t('home.appCreditsTitle') }}</h2>
+          <ul class="home-credits__list">
+            <li v-for="app in appsWithCredit" :key="app.id">
+              <span>{{ app.name }}</span>
+              <strong>{{ formatMoney(app.credit) }}</strong>
+            </li>
+          </ul>
+        </section>
+
+        <div v-if="priceHistoryStats" class="card home-price-stats">
+          <div>
+            <span>{{ t('home.priceMin') }}</span>
+            <strong>{{ formatMoney(priceHistoryStats.min) }}</strong>
+          </div>
+          <div>
+            <span>{{ t('home.priceMedian') }}</span>
+            <strong>{{ formatMoney(priceHistoryStats.median) }}</strong>
+          </div>
+          <div>
+            <span>{{ t('home.priceMax') }}</span>
+            <strong>{{ formatMoney(priceHistoryStats.max) }}</strong>
+          </div>
+        </div>
 
         <StatsChartCard
           v-if="priceHistogramChart"
