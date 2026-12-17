@@ -37,6 +37,7 @@ export interface ChargingPlan {
   stopReason: string | null
   isManual: boolean
   locationName: string | null
+  city: string | null
   appName: string | null
   latitude: number | null
   longitude: number | null

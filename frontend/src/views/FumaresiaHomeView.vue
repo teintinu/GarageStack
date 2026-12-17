@@ -8,6 +8,7 @@ import { useUnits } from '@/composables/useUnits'
 import { useNow } from '@/composables/useNow'
 import { useRefresh } from '@/composables/useRefresh'
 import { useRelativeTime } from '@/composables/useRelativeTime'
+import { useReverseGeocode } from '@/composables/useReverseGeocode'
 import { useChartTheme } from '@/composables/useChartTheme'
 import {
   usePwaAlertNotifications,
@@ -43,6 +44,7 @@ type HomeTab = 'car' | 'charge' | 'range' | 'care'
 
 const { t } = useI18n()
 const { relativeTime } = useRelativeTime()
+const { requestPlaces, placeFor } = useReverseGeocode()
 const chartTheme = useChartTheme()
 const store = useVehicleStore()
 const units = useUnits()
@@ -590,6 +592,20 @@ onUnmounted(() => {
   if (slowTimer) clearInterval(slowTimer)
 })
 
+watch(
+  () =>
+    finishedPlans.value.map((plan) => `${plan.id}:${plan.latitude}:${plan.longitude}:${plan.city}`),
+  () => {
+    requestPlaces(
+      finishedPlans.value
+        .filter((plan) => !plan.city && plan.latitude !== null && plan.longitude !== null)
+        .map((plan) => ({ lat: plan.latitude!, lng: plan.longitude! })),
+      'city',
+    )
+  },
+  { immediate: true },
+)
+
 watch(vin, () => {
   if (vin.value) loadCaches(vin.value)
   void fetchAlerts()
@@ -665,6 +681,12 @@ function planLocation(plan: ChargingPlan): string | null {
   if (plan.latitude !== null && plan.longitude !== null)
     return `${plan.latitude.toFixed(5)}, ${plan.longitude.toFixed(5)}`
   return null
+}
+
+function planCity(plan: ChargingPlan): string | null {
+  if (plan.city) return plan.city
+  if (plan.latitude === null || plan.longitude === null) return null
+  return placeFor(plan.latitude, plan.longitude, 'city')?.city ?? null
 }
 
 function measure(quantity: Quantity, value: number | null): string {
@@ -987,16 +1009,6 @@ async function applyPlan() {
           </div>
         </div>
 
-        <section v-if="appsWithCredit.length > 0" class="card home-credits">
-          <h2>{{ t('home.appCreditsTitle') }}</h2>
-          <ul class="home-credits__list">
-            <li v-for="app in appsWithCredit" :key="app.id">
-              <span>{{ app.name }}</span>
-              <strong>{{ formatMoney(app.credit) }}</strong>
-            </li>
-          </ul>
-        </section>
-
         <section class="card home-mode">
           <h2>{{ t('home.tariffs') }}</h2>
           <div class="home-fields">
@@ -1017,6 +1029,16 @@ async function applyPlan() {
               <input v-model="graceMinutesText" type="text" inputmode="numeric" />
             </label>
           </div>
+        </section>
+
+        <section v-if="appsWithCredit.length > 0" class="card home-credits">
+          <h2>{{ t('home.appCreditsTitle') }}</h2>
+          <ul class="home-credits__list">
+            <li v-for="app in appsWithCredit" :key="app.id">
+              <span>{{ app.name }}</span>
+              <strong>{{ formatMoney(app.credit) }}</strong>
+            </li>
+          </ul>
         </section>
 
         <div v-if="priceHistoryStats" class="card home-price-stats">
@@ -1139,6 +1161,7 @@ async function applyPlan() {
               <span :class="{ 'home-history__manual-date': plan.isManual }">
                 {{ formatPlanDate(plan) }}
                 <template v-if="planLocation(plan)"> · {{ planLocation(plan) }}</template>
+                <template v-if="planCity(plan)"> · {{ planCity(plan) }}</template>
                 <template v-if="plan.appName"> · {{ plan.appName }}</template>
               </span>
               <template v-if="plan.isManual">

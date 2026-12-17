@@ -351,6 +351,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(p => p.ChargerType).HasMaxLength(8).IsRequired();
             e.Property(p => p.StopReason).HasMaxLength(ChargingPlanLimits.StopReasonMaxLength);
             e.Property(p => p.AppName).HasMaxLength(ChargingPlanLimits.AppNameMaxLength);
+            e.Property(p => p.City).HasMaxLength(ChargingPlanLimits.CityMaxLength);
             e.HasOne(p => p.Vehicle)
              .WithMany()
              .HasForeignKey(p => p.VehicleId)

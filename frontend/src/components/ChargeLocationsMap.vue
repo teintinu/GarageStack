@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import '@/assets/chargeLocations.css'
-import { computed, useTemplateRef } from 'vue'
+import { computed, nextTick, onUnmounted, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { LIcon, LMap, LMarker, LPopup } from '@vue-leaflet/vue-leaflet'
 import type { ChargingPlan } from '@/services/chargingPlanApi'
 import { useUiSettingsStore } from '@/stores/settingsUi'
 import { useLeafletMap } from '@/composables/useLeafletMap'
 import { useBasemap } from '@/composables/useBasemap'
+import { useReverseGeocode } from '@/composables/useReverseGeocode'
 import { chargeLocations } from '@/utils/chargeLocations'
 import { formatCurrency } from '@/utils/currency'
 import { DEFAULT_MAP_CENTER, fitToPoints, type LeafletMap } from '@/utils/leaflet'
@@ -14,6 +15,7 @@ import { DEFAULT_MAP_CENTER, fitToPoints, type LeafletMap } from '@/utils/leafle
 const props = defineProps<{ plans: readonly ChargingPlan[] }>()
 const { t } = useI18n()
 const settings = useUiSettingsStore()
+const { requestPlaces, placeFor } = useReverseGeocode()
 const locations = computed(() => chargeLocations(props.plans))
 const center = computed<[number, number]>(() => {
   const first = locations.value[0]
@@ -27,15 +29,54 @@ function locationName(name: string): string {
   return name || t('chargeHistory.unnamedLocation')
 }
 
+function locationCity(location: { latitude: number; longitude: number }): string | null {
+  return placeFor(location.latitude, location.longitude, 'city')?.city ?? null
+}
+
+function fitAll(map: LeafletMap) {
+  const points = locations.value.map(
+    (location) => [location.latitude, location.longitude] as [number, number],
+  )
+  if (points.length === 0) return
+  map.invalidateSize()
+  fitToPoints(map, points, 40)
+}
+
+watch(
+  () =>
+    locations.value.map((location) => `${location.key}:${location.latitude},${location.longitude}`),
+  () => {
+    requestPlaces(
+      locations.value.map((location) => ({ lat: location.latitude, lng: location.longitude })),
+      'city',
+    )
+  },
+  { immediate: true },
+)
+
+watch(
+  () => locations.value.length,
+  async () => {
+    await nextTick()
+    if (mapInstance.value) fitAll(mapInstance.value)
+  },
+)
+
+let initialFitTimer: ReturnType<typeof setTimeout> | null = null
+
 function onMapReady(map: LeafletMap) {
   bindMapReady(map, (ready) => {
-    fitToPoints(
-      ready,
-      locations.value.map((location) => [location.latitude, location.longitude]),
-      40,
-    )
+    fitAll(ready)
+    // The map may get its final grid height just after the first layout pass.
+    initialFitTimer = setTimeout(() => {
+      if (mapInstance.value) fitAll(mapInstance.value)
+    }, 250)
   })
 }
+
+onUnmounted(() => {
+  if (initialFitTimer) clearTimeout(initialFitTimer)
+})
 </script>
 
 <template>
@@ -62,6 +103,9 @@ function onMapReady(map: LeafletMap) {
             </LIcon>
             <LPopup>
               <strong>{{ locationName(location.name) }}</strong><br />
+              <template v-if="locationCity(location)">
+                {{ locationCity(location) }}<br />
+              </template>
               {{ t('chargeHistory.chargesAtLocation', { count: location.count }) }}
               <template v-if="location.averagePrice !== null">
                 <br />{{ formatCurrency(location.averagePrice, settings.effectiveCurrency) }} / kWh

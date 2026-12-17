@@ -38,9 +38,11 @@ import ChargingAppsCard from '@/components/ChargingAppsCard.vue'
 import { chargingPlanApi, type ChargingPlan } from '@/services/chargingPlanApi'
 import { newestFinishedCharges } from '@/utils/chargingPlans'
 import { useConnection } from '@/composables/useConnection'
+import { useReverseGeocode } from '@/composables/useReverseGeocode'
 
 const { t } = useI18n()
 const connection = useConnection()
+const { requestPlaces, placeFor } = useReverseGeocode()
 const router = useRouter()
 const vehicleStore = useVehicleStore()
 const errorMessage = useErrorMessage()
@@ -98,6 +100,28 @@ function planPrice(plan: ChargingPlan): string | null {
   if (energy <= 0 || plan.totalCost === null) return null
   return formatCurrency(plan.totalCost / energy, uiSettings.effectiveCurrency)
 }
+
+function planCity(plan: ChargingPlan): string | null {
+  if (plan.city) return plan.city
+  if (plan.latitude === null || plan.longitude === null) return null
+  return placeFor(plan.latitude, plan.longitude, 'city')?.city ?? null
+}
+
+watch(
+  () =>
+    registeredPlans.value.map(
+      (plan) => `${plan.id}:${plan.latitude}:${plan.longitude}:${plan.city}`,
+    ),
+  () => {
+    requestPlaces(
+      registeredPlans.value
+        .filter((plan) => !plan.city && plan.latitude !== null && plan.longitude !== null)
+        .map((plan) => ({ lat: plan.latitude!, lng: plan.longitude! })),
+      'city',
+    )
+  },
+  { immediate: true },
+)
 
 async function loadPlans(): Promise<void> {
   if (!vin.value) {
@@ -336,6 +360,7 @@ watch(charges, (now) => {
             </div>
             <p class="text-muted text-sm">
               {{ planLocation(plan) ?? t('chargeHistory.unnamedLocation') }}
+              <template v-if="planCity(plan)"> · {{ planCity(plan) }}</template>
               <template v-if="plan.appName"> · {{ plan.appName }}</template>
             </p>
             <div class="charge-history-plan__figures">

@@ -1,3 +1,5 @@
+using GarageStack.Api.Services;
+using GarageStack.Core.Helpers;
 using GarageStack.Core.Interfaces;
 using GarageStack.Core.Models;
 using GarageStack.Data;
@@ -76,7 +78,7 @@ internal static class ChargingPlanEndpoints
         .WithSummary("Create or update the active charging plan with target SoC, auto-stop and tariff");
 
         group.MapPost("/manual", async (
-            HttpContext httpContext, ManualChargingRequest req, AppDbContext db,
+            HttpContext httpContext, ManualChargingRequest req, AppDbContext db, GeocodeService geocoder,
             TimeProvider clock, CancellationToken ct) =>
         {
             var vehicle = httpContext.ResolvedVehicle();
@@ -106,6 +108,7 @@ internal static class ChargingPlanEndpoints
                 AppName = appName,
                 Latitude = req.Latitude,
                 Longitude = req.Longitude,
+                City = await ResolveCityAsync(geocoder, req.Latitude, req.Longitude, ct),
                 StopReason = "manual",
                 UpdatedAt = now,
             };
@@ -119,7 +122,7 @@ internal static class ChargingPlanEndpoints
         .WithSummary("Record a past charge by hand with its energy and total cost");
 
         group.MapPut("/{id:long}", async (
-            HttpContext httpContext, long id, ManualChargingRequest req, AppDbContext db,
+            HttpContext httpContext, long id, ManualChargingRequest req, AppDbContext db, GeocodeService geocoder,
             TimeProvider clock, CancellationToken ct) =>
         {
             var vehicle = httpContext.ResolvedVehicle();
@@ -141,6 +144,7 @@ internal static class ChargingPlanEndpoints
             plan.AppName = appName;
             plan.Latitude = req.Latitude;
             plan.Longitude = req.Longitude;
+            plan.City = await ResolveCityAsync(geocoder, req.Latitude, req.Longitude, ct);
             plan.UpdatedAt = now;
             await db.SaveChangesAsync(ct);
             await ApplyAppToStationAsync(db, vehicle.Id, plan, now, ct);
@@ -177,6 +181,22 @@ internal static class ChargingPlanEndpoints
         .WithSummary("End the active charging plan and keep the energy and cost totals as history");
 
         return app;
+    }
+
+    private static async Task<string?> ResolveCityAsync(
+        GeocodeService geocoder, double? latitude, double? longitude, CancellationToken ct)
+    {
+        if (latitude is null || longitude is null) return null;
+        var result = await geocoder.ResolveAsync(
+            [new GeoPoint(latitude.Value, longitude.Value)],
+            GeocodePrecisionPolicy.City,
+            "pt",
+            ct);
+        return result.Results.FirstOrDefault()?.City is { Length: > 0 } city
+            ? city.Length > ChargingPlanLimits.CityMaxLength
+                ? city[..ChargingPlanLimits.CityMaxLength]
+                : city
+            : null;
     }
 
     private static async Task<string?> ResolveChargingAppAsync(
@@ -287,7 +307,7 @@ internal static class ChargingPlanEndpoints
         p.Id, p.StartedAt, p.ChargingStartedAt, p.EndedAt, p.StartSocPercent, p.TargetSocPercent,
         p.AutoStop, p.ChargerType, p.StartPowerKw, p.ActivationFee, p.PricePerKwh,
         p.IdlePricePerMinute, p.IdleGraceMinutes, p.FinalSocPercent, p.EnergyKwh,
-        p.TotalCost, p.TargetReached, p.StopReason, p.IsManual, p.LocationName, p.AppName, p.Latitude, p.Longitude);
+        p.TotalCost, p.TargetReached, p.StopReason, p.IsManual, p.LocationName, p.City, p.AppName, p.Latitude, p.Longitude);
 }
 
 public sealed record ChargingPlanRequest(
@@ -322,6 +342,7 @@ public sealed record ChargingPlanDto(
     string? StopReason,
     bool IsManual,
     string? LocationName,
+    string? City,
     string? AppName,
     double? Latitude,
     double? Longitude);
