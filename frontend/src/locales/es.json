@@ -1968,6 +1968,7 @@
     "pendingInProgress": "En curso",
     "pendingDetails": "Indicar puesto y app",
     "placeAppTitle": "Puesto y app",
-    "placeAppEmpty": "Cuando el coche empiece a cargar, el puesto y la app detectados aparecen aquí para que los indiques."
+    "placeAppEmpty": "Cuando el coche empiece a cargar, el puesto y la app detectados aparecen aquí para que los indiques.",
+    "autoStopAt100Note": "El cargador y el coche se detienen solos al alcanzar el 100%."
   }
 }

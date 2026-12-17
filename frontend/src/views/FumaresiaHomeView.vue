@@ -649,7 +649,7 @@ watch(
     if (current !== 'charging' || targetTouched.value) return
     const target = defaultTargetSoc(type)
     planTarget.value = target
-    if (target === 100) planAutoStop.value = true
+    if (target === 100) planAutoStop.value = false
   },
   { immediate: true },
 )
@@ -770,7 +770,7 @@ function dueLabel(value: string): string {
 function selectTarget(value: 80 | 100) {
   targetTouched.value = true
   planTarget.value = value
-  if (value === 100) planAutoStop.value = true
+  if (value === 100) planAutoStop.value = false
 }
 
 async function runCommand(command: string, value: string) {
@@ -820,7 +820,7 @@ async function applyPlan() {
   try {
     const applied = await chargingPlanApi.apply(vin.value, {
       targetSocPercent: planTarget.value,
-      autoStop: planTarget.value === 100 ? true : planAutoStop.value,
+      autoStop: planTarget.value === 100 ? false : planAutoStop.value,
       chargerType: chargerType.value,
       activationFee: toNumber(activationFeeText.value),
       pricePerKwh: toNumber(pricePerKwhText.value),
@@ -1097,10 +1097,13 @@ async function applyPlan() {
                 {{ t('home.target100') }}
               </button>
             </div>
-            <label class="home-plan__toggle">
-              <input v-model="planAutoStop" type="checkbox" :disabled="planTarget === 100" />
+            <label v-if="planTarget < 100" class="home-plan__toggle">
+              <input v-model="planAutoStop" type="checkbox" />
               <span>{{ t('home.autoStop', { target: planTarget }) }}</span>
             </label>
+            <span v-else class="home-plan__toggle home-plan__toggle--note">
+              {{ t('home.autoStopAt100Note') }}
+            </span>
           </div>
           <div class="home-grid home-grid--2">
             <div class="home-stat">
@@ -1175,7 +1178,7 @@ async function applyPlan() {
             </li>
           </ul>
         </section>
-        
+
         <StatsChartCard
           v-if="priceHistogramChart"
           class="home-price-chart"

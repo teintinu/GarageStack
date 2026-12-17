@@ -1968,6 +1968,7 @@
     "pendingInProgress": "Bezig",
     "pendingDetails": "Station en app invullen",
     "placeAppTitle": "Station en app",
-    "placeAppEmpty": "Wanneer de auto begint te laden, verschijnen het gedetecteerde station en de app hier om in te vullen."
+    "placeAppEmpty": "Wanneer de auto begint te laden, verschijnen het gedetecteerde station en de app hier om in te vullen.",
+    "autoStopAt100Note": "De lader en de auto stoppen zelf bij 100%."
   }
 }

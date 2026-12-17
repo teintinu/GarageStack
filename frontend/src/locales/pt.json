@@ -1955,7 +1955,7 @@
     "costPer100KmColumn": "Custo/100 km",
     "averageKwhCost": "Custo médio do kWh no histórico, com taxa de ativação: {cost}",
     "manualEntry": "Manual",
-    "priceHistoryTitle": "Preço por kWh (com ativação)",
+    "priceHistoryTitle": "Preço por kWh",
     "priceHistoryEmpty": "Registre recargas para ver o histograma de preços.",
     "priceHistoryCount": "Recargas",
     "priceMin": "Mínimo",
@@ -1968,6 +1968,7 @@
     "pendingInProgress": "Em andamento",
     "pendingDetails": "Informar posto e app",
     "placeAppTitle": "Posto e app",
-    "placeAppEmpty": "Quando o carro começar a carregar, o posto e o app detectados aparecem aqui para você informar."
+    "placeAppEmpty": "Quando o carro começar a carregar, o posto e o app detectados aparecem aqui para você informar.",
+    "autoStopAt100Note": "O carregador e o carro param ao atingir 100%."
   }
 }

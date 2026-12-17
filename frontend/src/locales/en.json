@@ -1968,6 +1968,7 @@
     "pendingInProgress": "In progress",
     "pendingDetails": "Add station and app",
     "placeAppTitle": "Station and app",
-    "placeAppEmpty": "When the car starts charging, the detected station and app appear here for you to fill in."
+    "placeAppEmpty": "When the car starts charging, the detected station and app appear here for you to fill in.",
+    "autoStopAt100Note": "The charger and the car stop on their own at 100%."
   }
 }

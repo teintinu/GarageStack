@@ -283,7 +283,9 @@ internal sealed class SafetyMonitor(
             if (snapshot.EvSocPercent is { } soc && soc >= active.TargetSocPercent)
             {
                 active.TargetReached = true;
-                if (active.AutoStop)
+                // At 100% the charger and the car end the charge themselves; only a lower
+                // target (80% in the app) asks the backend to send the stop command.
+                if (active.AutoStop && active.TargetSocPercent < 100)
                 {
                     Finalize(active, snapshot, now, "target");
                     dueCommands.Add((vehicle, [("charging", "false")], "alvo de carga"));
