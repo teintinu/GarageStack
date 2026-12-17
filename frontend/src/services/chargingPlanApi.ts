@@ -36,11 +36,14 @@ export interface ChargingPlan {
   targetReached: boolean
   stopReason: string | null
   isManual: boolean
+  isPending: boolean
   locationName: string | null
   city: string | null
   appName: string | null
   latitude: number | null
   longitude: number | null
+  gpsLatitude: number | null
+  gpsLongitude: number | null
 }
 
 export interface ManualChargingRequest {

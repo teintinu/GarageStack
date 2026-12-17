@@ -245,11 +245,40 @@ internal sealed class SafetyMonitor(
             .Where(p => p.VehicleId == vehicle.Id && p.EndedAt == null)
             .OrderByDescending(p => p.Id)
             .FirstOrDefaultAsync(ct);
-        if (active is null) return;
+        if (active is null)
+        {
+            if (snapshot.IsCharging != true) return;
+            var power = snapshot.HvPower ?? 0;
+            active = new ChargingPlan
+            {
+                VehicleId = vehicle.Id,
+                StartedAt = now,
+                ChargingStartedAt = now,
+                StartSocPercent = snapshot.EvSocPercent ?? 0,
+                TargetSocPercent = 100,
+                AutoStop = false,
+                ChargerType = power > ChargingPlanLimits.SlowChargingMaxKw ? "fast" : "slow",
+                StartPowerKw = power,
+                ActivationFee = 0,
+                PricePerKwh = 0,
+                IdlePricePerMinute = 0,
+                IdleGraceMinutes = 15,
+                Latitude = snapshot.Latitude,
+                Longitude = snapshot.Longitude,
+                GpsLatitude = snapshot.Latitude,
+                GpsLongitude = snapshot.Longitude,
+                IsPending = true,
+                UpdatedAt = now,
+            };
+            db.ChargingPlans.Add(active);
+            return;
+        }
 
         if (snapshot.IsCharging == true)
         {
             active.ChargingStartedAt ??= now;
+            active.GpsLatitude ??= snapshot.Latitude;
+            active.GpsLongitude ??= snapshot.Longitude;
             active.UpdatedAt = now;
             if (snapshot.EvSocPercent is { } soc && soc >= active.TargetSocPercent)
             {
@@ -275,6 +304,8 @@ internal sealed class SafetyMonitor(
         plan.EnergyKwh = Math.Round(gained / 100 * ChargingPlanLimits.UsableBatteryKwh, 2);
         plan.TotalCost = Math.Round(plan.ActivationFee + plan.EnergyKwh.Value * plan.PricePerKwh, 2);
         plan.StopReason = reason;
+        plan.GpsLatitude ??= snapshot.Latitude;
+        plan.GpsLongitude ??= snapshot.Longitude;
         plan.UpdatedAt = now;
     }
 

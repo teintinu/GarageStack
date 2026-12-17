@@ -34,6 +34,11 @@ public class ChargingPlan
     public string? StopReason { get; set; }
     /// <summary>Entered by hand as a past charge, not created from a live session.</summary>
     public bool IsManual { get; set; }
+    /// <summary>A live charge the server captured and the user still has to complete and register.</summary>
+    public bool IsPending { get; set; }
+    /// <summary>The car's own GPS position when the charge was captured, kept even if a station location is chosen.</summary>
+    public double? GpsLatitude { get; set; }
+    public double? GpsLongitude { get; set; }
     /// <summary>The charging station or place where the charge happened.</summary>
     public string? LocationName { get; set; }
     /// <summary>The nearest city for the coordinates, resolved when the charge is saved.</summary>

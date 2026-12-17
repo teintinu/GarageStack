@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ChargingPlan } from '@/services/chargingPlanApi'
-import { newestFinishedCharges } from '@/utils/chargingPlans'
+import { newestFinishedCharges, newestPendingCharges } from '@/utils/chargingPlans'
 
 function plan(id: number, startedAt: string, endedAt: string | null): ChargingPlan {
   return {
@@ -23,11 +23,14 @@ function plan(id: number, startedAt: string, endedAt: string | null): ChargingPl
     targetReached: false,
     stopReason: 'manual',
     isManual: true,
+    isPending: false,
     locationName: null,
     city: null,
     appName: null,
     latitude: null,
     longitude: null,
+    gpsLatitude: null,
+    gpsLongitude: null,
   }
 }
 
@@ -40,5 +43,14 @@ describe('newestFinishedCharges', () => {
       plan(4, '2026-08-08T10:00:00Z', '2026-08-08T11:00:00Z'),
     ])
     expect(sorted.map((entry) => entry.id)).toEqual([2, 4, 1])
+  })
+
+  it('keeps pending charges out of the history and lists ended pending ones separately', () => {
+    const pending = plan(5, '2026-08-13T10:00:00Z', '2026-08-13T11:00:00Z')
+    pending.isPending = true
+    expect(
+      newestFinishedCharges([plan(1, '2026-08-12T10:00:00Z', '2026-08-12T11:00:00Z'), pending]),
+    ).toHaveLength(1)
+    expect(newestPendingCharges([pending]).map((entry) => entry.id)).toEqual([5])
   })
 })

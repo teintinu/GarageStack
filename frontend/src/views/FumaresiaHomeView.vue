@@ -10,6 +10,7 @@ import { useRefresh } from '@/composables/useRefresh'
 import { useRelativeTime } from '@/composables/useRelativeTime'
 import { useReverseGeocode } from '@/composables/useReverseGeocode'
 import { useChartTheme } from '@/composables/useChartTheme'
+import ManualChargingModal from '@/components/ManualChargingModal.vue'
 import {
   usePwaAlertNotifications,
   type PwaAlertNotification,
@@ -31,7 +32,7 @@ import { chargerTypeForPower, defaultTargetSoc, estimateCharging } from '@/utils
 import { formatCurrency } from '@/utils/currency'
 import { formatDate, formatNumber, numberLocale } from '@/utils/format'
 import { priceStats } from '@/utils/priceStats'
-import { newestFinishedCharges } from '@/utils/chargingPlans'
+import { newestFinishedCharges, newestPendingCharges } from '@/utils/chargingPlans'
 import { formatDurationMs } from '@/utils/tripRows'
 import { browserTimeZone, localDateKey } from '@/utils/dates'
 import { parseDecimalText } from '@/utils/parseDecimal'
@@ -63,6 +64,7 @@ const planTarget = ref<80 | 100>(80)
 const planAutoStop = ref(true)
 const targetTouched = ref(false)
 const planHistory = ref<ChargingPlan[]>([])
+const pendingModalPlan = ref<ChargingPlan | null>(null)
 const chargeSession = ref<ChargeSession | null>(null)
 const maintenance = ref<MaintenanceItem[]>([])
 const dailyStats = ref<DailyStat[]>([])
@@ -260,6 +262,7 @@ const chargingEstimate = computed(() =>
   }),
 )
 const finishedPlans = computed(() => newestFinishedCharges(planHistory.value))
+const pendingPlans = computed(() => newestPendingCharges(planHistory.value))
 const displayedPlans = computed(() => finishedPlans.value.slice(0, 8))
 const totalSpent = computed(() =>
   finishedPlans.value.reduce((sum, plan) => sum + (plan.totalCost ?? 0), 0),
@@ -667,6 +670,19 @@ function formatPercent(value: number | null, decimals = 0): string {
   return value === null ? t('home.unknown') : `${formatNumber(value, decimals)}%`
 }
 
+function openPending(plan: ChargingPlan) {
+  pendingModalPlan.value = plan
+}
+
+function closePending() {
+  pendingModalPlan.value = null
+}
+
+function onPendingSaved() {
+  pendingModalPlan.value = null
+  void fetchPlans()
+}
+
 function formatPlanDate(plan: ChargingPlan): string {
   return formatDate(
     plan.startedAt,
@@ -1009,6 +1025,25 @@ async function applyPlan() {
           </div>
         </div>
 
+        <section v-if="pendingPlans.length > 0" class="card home-pending">
+          <h2>{{ t('home.pendingTitle') }}</h2>
+          <p class="home-note">{{ t('home.pendingHint') }}</p>
+          <ul class="home-pending__list">
+            <li v-for="plan in pendingPlans" :key="plan.id">
+              <div class="home-pending__info">
+                <strong>{{ formatPlanDate(plan) }}</strong>
+                <span class="text-muted text-xs">
+                  {{ kilowattHours(plan.energyKwh ?? 0) }}
+                  <template v-if="planLocation(plan)"> · {{ planLocation(plan) }}</template>
+                </span>
+              </div>
+              <button type="button" class="btn btn-primary btn-sm" @click="openPending(plan)">
+                {{ t('home.completePending') }}
+              </button>
+            </li>
+          </ul>
+        </section>
+
         <section class="card home-mode">
           <h2>{{ t('home.tariffs') }}</h2>
           <div class="home-fields">
@@ -1314,5 +1349,13 @@ async function applyPlan() {
         </button>
       </nav>
     </template>
+
+    <ManualChargingModal
+      :open="pendingModalPlan !== null"
+      :vin="vin ?? ''"
+      :plan="pendingModalPlan"
+      @close="closePending"
+      @saved="onPendingSaved"
+    />
   </div>
 </template>

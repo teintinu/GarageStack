@@ -6,12 +6,18 @@ import DetailModal from './DetailModal.vue'
 import StationPickerPopover from './StationPickerPopover.vue'
 import { chargingPlanApi, type ChargingPlan } from '@/services/chargingPlanApi'
 import { chargingAppsApi } from '@/services/chargingAppsApi'
+import { mapApi } from '@/services/mapApi'
 import { useUiSettingsStore } from '@/stores/settingsUi'
 import { useErrorMessage } from '@/composables/useErrorMessage'
 import { localDateKey } from '@/utils/dates'
 import { parseDecimalText } from '@/utils/parseDecimal'
 import { currencySymbol } from '@/utils/currency'
 import { formatNumber } from '@/utils/format'
+import {
+  lastAppAtPlace,
+  nearestChargingLocation,
+  nearestChargingStation,
+} from '@/utils/chargeDetection'
 
 const props = defineProps<{ open: boolean; vin: string; plan?: ChargingPlan | null }>()
 const emit = defineEmits<{ (e: 'close'): void; (e: 'saved'): void }>()
@@ -28,6 +34,7 @@ const locationName = ref('')
 const appName = ref('')
 const appOptionsOpen = ref(false)
 const usedApps = ref<{ name: string; count: number }[]>([])
+const historyPlans = ref<ChargingPlan[]>([])
 const chosen = ref<[number, number] | null>(null)
 const stationPickerOpen = ref(false)
 const saving = ref(false)
@@ -35,35 +42,85 @@ const error = ref<string | null>(null)
 const today = localDateKey(new Date())
 const currency = computed(() => currencySymbol(settings.effectiveCurrency))
 const editing = computed(() => props.plan != null)
+const isPending = computed(() => props.plan?.isPending === true)
+const pendingGps = computed(() => {
+  const plan = props.plan
+  if (!plan || plan.gpsLatitude === null || plan.gpsLongitude === null) return null
+  return `${plan.gpsLatitude.toFixed(5)}, ${plan.gpsLongitude.toFixed(5)}`
+})
 const title = computed(() =>
-  editing.value ? t('planner.manualCharging.editTitle') : t('planner.manualCharging.title'),
+  isPending.value
+    ? t('planner.manualCharging.pendingTitle')
+    : editing.value
+      ? t('planner.manualCharging.editTitle')
+      : t('planner.manualCharging.title'),
+)
+const subtitle = computed(() =>
+  isPending.value
+    ? t('planner.manualCharging.pendingSubtitle')
+    : t('planner.manualCharging.subtitle'),
 )
 
 async function loadUsedApps() {
-  try {
-    const [plans, registered] = await Promise.all([
-      chargingPlanApi.list(props.vin, 50),
-      chargingAppsApi.list(props.vin),
-    ])
-    const counts = new Map<string, { name: string; count: number }>()
-    for (const plan of plans) {
-      const app = plan.appName?.trim()
-      if (!app) continue
-      const key = app.toLowerCase()
-      const existing = counts.get(key)
-      if (existing) existing.count += 1
-      else counts.set(key, { name: app, count: 1 })
-    }
-    for (const app of registered) {
-      const key = app.name.toLowerCase()
-      if (!counts.has(key)) counts.set(key, { name: app.name, count: 0 })
-    }
-    usedApps.value = [...counts.values()].sort(
-      (a, b) => b.count - a.count || a.name.localeCompare(b.name),
-    )
-  } catch {
-    usedApps.value = []
+  const plans = await chargingPlanApi.list(props.vin, 50).catch(() => [])
+  const registered = await chargingAppsApi.list(props.vin).catch(() => [])
+  historyPlans.value = plans
+  const counts = new Map<string, { name: string; count: number }>()
+  for (const plan of plans) {
+    const app = plan.appName?.trim()
+    if (!app) continue
+    const key = app.toLowerCase()
+    const existing = counts.get(key)
+    if (existing) existing.count += 1
+    else counts.set(key, { name: app, count: 1 })
   }
+  for (const app of registered) {
+    const key = app.name.toLowerCase()
+    if (!counts.has(key)) counts.set(key, { name: app.name, count: 0 })
+  }
+  usedApps.value = [...counts.values()].sort(
+    (a, b) => b.count - a.count || a.name.localeCompare(b.name),
+  )
+}
+
+async function detectPlaceAndApp(plan: ChargingPlan) {
+  const latitude = plan.gpsLatitude ?? plan.latitude
+  const longitude = plan.gpsLongitude ?? plan.longitude
+  if (latitude === null || longitude === null) return
+  if (!locationName.value.trim()) {
+    try {
+      const stations = await mapApi.chargingStations(latitude, longitude, 5)
+      const nearest = nearestChargingStation(stations, latitude, longitude)
+      if (nearest && props.open && props.plan?.id === plan.id && !locationName.value.trim()) {
+        locationName.value = nearest.title
+        chosen.value = [nearest.latitude, nearest.longitude]
+      }
+    } catch {
+      // Falls back to the places already used in history.
+    }
+  }
+  if (props.open && props.plan?.id === plan.id && !locationName.value.trim()) {
+    const previous = nearestChargingLocation(historyPlans.value, latitude, longitude, plan.id)
+    if (previous) {
+      locationName.value = previous.name
+      chosen.value = [previous.latitude, previous.longitude]
+    }
+  }
+  if (props.open && props.plan?.id === plan.id && !appName.value.trim()) {
+    const app = lastAppAtPlace(
+      historyPlans.value,
+      locationName.value,
+      chosen.value?.[0] ?? null,
+      chosen.value?.[1] ?? null,
+      plan.id,
+    )
+    if (app) appName.value = app
+  }
+}
+
+async function initialize(plan: ChargingPlan | null) {
+  await loadUsedApps()
+  if (plan && props.open && props.plan?.id === plan.id) await detectPlaceAndApp(plan)
 }
 
 watch(
@@ -99,7 +156,7 @@ watch(
         chosen.value = [plan.latitude, plan.longitude]
       }
     }
-    void loadUsedApps()
+    void initialize(plan ?? null)
   },
 )
 
@@ -209,7 +266,10 @@ async function submit() {
       @submit.prevent="submit"
       @keydown.enter.prevent
     >
-      <p class="text-muted text-sm">{{ t('planner.manualCharging.subtitle') }}</p>
+      <p class="text-muted text-sm">{{ subtitle }}</p>
+      <p v-if="isPending && pendingGps" class="text-muted text-xs">
+        {{ t('planner.manualCharging.pendingGps', { coords: pendingGps }) }}
+      </p>
       <div class="form-group">
         <label for="manual-charging-date">{{ t('planner.manualCharging.date') }}</label>
         <input
@@ -218,6 +278,7 @@ async function submit() {
           type="date"
           class="form-control"
           :max="today"
+          :disabled="isPending"
           required
         />
       </div>
@@ -319,7 +380,9 @@ async function submit() {
         {{ t('common.cancel') }}
       </button>
       <button type="submit" form="manual-charging-form" class="btn btn-primary" :disabled="saving">
-        {{ t('planner.manualCharging.submit') }}
+        {{
+          isPending ? t('planner.manualCharging.pendingSubmit') : t('planner.manualCharging.submit')
+        }}
       </button>
     </template>
   </DetailModal>

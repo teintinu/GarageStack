@@ -97,7 +97,11 @@
       "remove": "App verwijderen",
       "confirmRemove": "Verwijderen?"
     },
-    "locateOnMap": "Bekijk op kaart"
+    "locateOnMap": "Bekijk op kaart",
+    "pendingTitle": "Openstaande laadsessies",
+    "pendingHint": "De server bewaarde de laadsessie en de GPS. Vul het station, de app en de kosten in om de sessie te registreren.",
+    "completePending": "Registratie voltooien",
+    "gpsCaptured": "GPS {coords}"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -1474,7 +1478,11 @@
       "usePlace": "Deze plaats gebruiken",
       "freeChargeHint": "Laat kosten en prijs leeg, of gebruik 0, voor gratis laden thuis, in een hotel of via een geleend stopcontact.",
       "appLabel": "Laadapp",
-      "appPlaceholder": "Naam van de app (optioneel)"
+      "appPlaceholder": "Naam van de app (optioneel)",
+      "pendingTitle": "Laadsessie voltooien",
+      "pendingSubtitle": "Controleer het gedetecteerde station en de app en vul de ontbrekende gegevens in om deze sessie te registreren.",
+      "pendingGps": "GPS van de auto: {coords}",
+      "pendingSubmit": "Laadsessie registreren"
     }
   },
   "climateSchedules": {
@@ -1947,6 +1955,9 @@
     "priceMin": "Minimum",
     "priceMedian": "Mediaan",
     "priceMax": "Maximum",
-    "appCreditsTitle": "Tegoed bij apps"
+    "appCreditsTitle": "Tegoed bij apps",
+    "pendingTitle": "Openstaande laadsessies",
+    "pendingHint": "Registreer de laadsessies die je hebt uitgesteld. De GPS en laadgegevens zijn bewaard.",
+    "completePending": "Voltooien"
   }
 }

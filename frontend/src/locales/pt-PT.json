@@ -97,7 +97,11 @@
       "remove": "Eliminar app",
       "confirmRemove": "Eliminar?"
     },
-    "locateOnMap": "Localizar no mapa"
+    "locateOnMap": "Localizar no mapa",
+    "pendingTitle": "Carregamentos pendentes",
+    "pendingHint": "O servidor guardou o carregamento e o GPS. Complete o posto, a app e o custo para o registar no histórico.",
+    "completePending": "Concluir registo",
+    "gpsCaptured": "GPS {coords}"
   },
   "dashboard": {
     "title": "Painel",
@@ -1474,7 +1478,11 @@
       "usePlace": "Usar este local",
       "freeChargeHint": "Deixe custo e preço em branco, ou use 0, para carregamentos gratuitos em casa, hotel ou tomada emprestada.",
       "appLabel": "App de carregamento",
-      "appPlaceholder": "Nome da app (opcional)"
+      "appPlaceholder": "Nome da app (opcional)",
+      "pendingTitle": "Concluir carregamento",
+      "pendingSubtitle": "Confirme o posto e a app detetados e complete os dados que faltam para registar este carregamento.",
+      "pendingGps": "GPS do carro: {coords}",
+      "pendingSubmit": "Registar carregamento"
     }
   },
   "climateSchedules": {
@@ -1947,6 +1955,9 @@
     "priceMin": "Mínimo",
     "priceMedian": "Mediana",
     "priceMax": "Máximo",
-    "appCreditsTitle": "Créditos nas apps"
+    "appCreditsTitle": "Créditos nas apps",
+    "pendingTitle": "Carregamentos pendentes",
+    "pendingHint": "Registe os carregamentos que deixou para depois. O GPS e os dados do carregamento estão guardados.",
+    "completePending": "Concluir"
   }
 }

@@ -57,6 +57,9 @@ internal static class ChargingPlanEndpoints
                     Latitude = snapshot?.Latitude,
                     Longitude = snapshot?.Longitude,
                     ChargingStartedAt = snapshot?.IsCharging == true ? now : null,
+                    IsPending = true,
+                    GpsLatitude = snapshot?.Latitude,
+                    GpsLongitude = snapshot?.Longitude,
                 };
                 db.ChargingPlans.Add(active);
             }
@@ -69,6 +72,8 @@ internal static class ChargingPlanEndpoints
             active.IdlePricePerMinute = req.IdlePricePerMinute;
             active.IdleGraceMinutes = req.IdleGraceMinutes;
             active.StartPowerKw = req.StartPowerKw;
+            active.GpsLatitude ??= snapshot?.Latitude;
+            active.GpsLongitude ??= snapshot?.Longitude;
             active.UpdatedAt = now;
             await db.SaveChangesAsync(ct);
             return Results.Ok(ToDto(active));
@@ -129,23 +134,42 @@ internal static class ChargingPlanEndpoints
             var now = clock.GetUtcNow().UtcDateTime;
             var plan = await db.ChargingPlans.FirstOrDefaultAsync(p => p.Id == id && p.VehicleId == vehicle.Id, ct);
             if (plan is null) return Results.NotFound();
-            if (!plan.IsManual)
-                return ApiProblems.BadRequest(new("chargingPlan.manualOnly", "Only manually recorded charges can be edited"));
+            if (!plan.IsManual && !plan.IsPending)
+                return ApiProblems.BadRequest(new("chargingPlan.manualOnly", "Only manually recorded or pending charges can be edited"));
             if (ValidateManual(req, now) is { } error) return ApiProblems.BadRequest(error);
             var performedAt = AsUtc(req.PerformedAt);
             var appName = await ResolveChargingAppAsync(db, vehicle.Id, req.AppName, now, ct);
 
-            plan.StartedAt = performedAt;
-            plan.EndedAt = performedAt;
-            plan.EnergyKwh = req.EnergyKwh;
-            plan.TotalCost = req.TotalCost;
-            plan.PricePerKwh = req.TotalCost / req.EnergyKwh;
-            plan.LocationName = string.IsNullOrWhiteSpace(req.LocationName) ? null : req.LocationName.Trim();
-            plan.AppName = appName;
-            plan.Latitude = req.Latitude;
-            plan.Longitude = req.Longitude;
-            plan.City = await ResolveCityAsync(geocoder, req.Latitude, req.Longitude, ct);
-            plan.UpdatedAt = now;
+            if (plan.IsPending)
+            {
+                // Completing an auto-captured charge keeps its charging times and GPS; only the
+                // details the user can fill in come from the form.
+                plan.EnergyKwh = req.EnergyKwh;
+                plan.TotalCost = req.TotalCost;
+                plan.PricePerKwh = req.TotalCost / req.EnergyKwh;
+                plan.ActivationFee = 0;
+                plan.LocationName = string.IsNullOrWhiteSpace(req.LocationName) ? null : req.LocationName.Trim();
+                plan.AppName = appName;
+                plan.Latitude = req.Latitude;
+                plan.Longitude = req.Longitude;
+                plan.City = await ResolveCityAsync(geocoder, req.Latitude, req.Longitude, ct);
+                plan.IsPending = false;
+                plan.UpdatedAt = now;
+            }
+            else
+            {
+                plan.StartedAt = performedAt;
+                plan.EndedAt = performedAt;
+                plan.EnergyKwh = req.EnergyKwh;
+                plan.TotalCost = req.TotalCost;
+                plan.PricePerKwh = req.TotalCost / req.EnergyKwh;
+                plan.LocationName = string.IsNullOrWhiteSpace(req.LocationName) ? null : req.LocationName.Trim();
+                plan.AppName = appName;
+                plan.Latitude = req.Latitude;
+                plan.Longitude = req.Longitude;
+                plan.City = await ResolveCityAsync(geocoder, req.Latitude, req.Longitude, ct);
+                plan.UpdatedAt = now;
+            }
             await db.SaveChangesAsync(ct);
             await ApplyAppToStationAsync(db, vehicle.Id, plan, now, ct);
             return Results.Ok(ToDto(plan));
@@ -153,7 +177,7 @@ internal static class ChargingPlanEndpoints
         .Produces<ChargingPlanDto>()
         .ProducesProblem(StatusCodes.Status400BadRequest)
         .Produces(StatusCodes.Status404NotFound)
-        .WithSummary("Edit a manually recorded charging entry");
+        .WithSummary("Edit a manually recorded entry or complete a pending charge");
 
         group.MapPost("/{id:long}/finish", async (
             HttpContext httpContext, long id, AppDbContext db, ITelemetryRepository telemetry,
@@ -307,7 +331,7 @@ internal static class ChargingPlanEndpoints
         p.Id, p.StartedAt, p.ChargingStartedAt, p.EndedAt, p.StartSocPercent, p.TargetSocPercent,
         p.AutoStop, p.ChargerType, p.StartPowerKw, p.ActivationFee, p.PricePerKwh,
         p.IdlePricePerMinute, p.IdleGraceMinutes, p.FinalSocPercent, p.EnergyKwh,
-        p.TotalCost, p.TargetReached, p.StopReason, p.IsManual, p.LocationName, p.City, p.AppName, p.Latitude, p.Longitude);
+        p.TotalCost, p.TargetReached, p.StopReason, p.IsManual, p.IsPending, p.LocationName, p.City, p.AppName, p.Latitude, p.Longitude, p.GpsLatitude, p.GpsLongitude);
 }
 
 public sealed record ChargingPlanRequest(
@@ -341,11 +365,14 @@ public sealed record ChargingPlanDto(
     bool TargetReached,
     string? StopReason,
     bool IsManual,
+    bool IsPending,
     string? LocationName,
     string? City,
     string? AppName,
     double? Latitude,
-    double? Longitude);
+    double? Longitude,
+    double? GpsLatitude,
+    double? GpsLongitude);
 
 /// <summary>A past charge entered in the Planner: no live session, just the date, energy and cost.</summary>
 public sealed record ManualChargingRequest(

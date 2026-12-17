@@ -36,7 +36,7 @@ import ManualChargingModal from '@/components/ManualChargingModal.vue'
 import ChargeLocationsMap from '@/components/ChargeLocationsMap.vue'
 import ChargingAppsCard from '@/components/ChargingAppsCard.vue'
 import { chargingPlanApi, type ChargingPlan } from '@/services/chargingPlanApi'
-import { newestFinishedCharges } from '@/utils/chargingPlans'
+import { newestFinishedCharges, newestPendingCharges } from '@/utils/chargingPlans'
 import { useConnection } from '@/composables/useConnection'
 import { useReverseGeocode } from '@/composables/useReverseGeocode'
 
@@ -49,6 +49,7 @@ const errorMessage = useErrorMessage()
 const sessions = ref<ChargeSession[]>([])
 const plans = ref<ChargingPlan[]>([])
 const registeredPlans = computed(() => newestFinishedCharges(plans.value))
+const pendingPlans = computed(() => newestPendingCharges(plans.value))
 const appNames = computed(() => {
   const counts = new Map<string, number>()
   for (const plan of registeredPlans.value) {
@@ -99,6 +100,11 @@ function planPrice(plan: ChargingPlan): string | null {
   const energy = plan.energyKwh ?? 0
   if (energy <= 0 || plan.totalCost === null) return null
   return formatCurrency(plan.totalCost / energy, uiSettings.effectiveCurrency)
+}
+
+function planGps(plan: ChargingPlan): string | null {
+  if (plan.gpsLatitude === null || plan.gpsLongitude === null) return null
+  return `${plan.gpsLatitude.toFixed(5)}, ${plan.gpsLongitude.toFixed(5)}`
 }
 
 function planMapUrl(plan: ChargingPlan): string | null {
@@ -327,6 +333,28 @@ watch(charges, (now) => {
       </CardInfoWrap>
     </div>
 
+    <div v-if="pendingPlans.length > 0" class="card charge-history-pending">
+      <h2>{{ t('chargeHistory.pendingTitle') }}</h2>
+      <p class="text-muted text-sm">{{ t('chargeHistory.pendingHint') }}</p>
+      <ul class="charge-history-pending__list">
+        <li v-for="plan in pendingPlans" :key="plan.id">
+          <div class="charge-history-pending__info">
+            <strong>{{ formatPlanDate(plan) }}</strong>
+            <span class="text-muted text-sm">
+              {{ formatNumber(plan.energyKwh ?? 0, 1) }} kWh
+              <template v-if="planLocation(plan)"> · {{ planLocation(plan) }}</template>
+              <template v-if="planGps(plan)">
+                · {{ t('chargeHistory.gpsCaptured', { coords: planGps(plan) }) }}</template
+              >
+            </span>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" @click="openEdit(plan)">
+            {{ t('chargeHistory.completePending') }}
+          </button>
+        </li>
+      </ul>
+    </div>
+
     <div v-if="registeredPlans.length > 0" class="charge-history-registered">
       <section class="charge-history-registered__list">
         <div class="charge-history-registered__head">
@@ -406,7 +434,10 @@ watch(charges, (now) => {
     <div v-else-if="loading && sessions.length === 0" class="empty-state" aria-live="polite">
       {{ t('common.loading') }}
     </div>
-    <div v-else-if="sessions.length === 0 && registeredPlans.length === 0" class="empty-state">
+    <div
+      v-else-if="sessions.length === 0 && registeredPlans.length === 0 && pendingPlans.length === 0"
+      class="empty-state"
+    >
       {{ t('chargeHistory.empty') }}
     </div>
     <div v-else-if="sessions.length > 0" class="list-detail">

@@ -6481,7 +6481,7 @@
         "tags": [
           "Charging plans"
         ],
-        "summary": "Edit a manually recorded charging entry",
+        "summary": "Edit a manually recorded entry or complete a pending charge",
         "parameters": [
           {
             "name": "id",
@@ -9519,11 +9519,14 @@
           "targetReached",
           "stopReason",
           "isManual",
+          "isPending",
           "locationName",
           "city",
           "appName",
           "latitude",
-          "longitude"
+          "longitude",
+          "gpsLatitude",
+          "gpsLongitude"
         ],
         "type": "object",
         "properties": {
@@ -9616,6 +9619,9 @@
           "isManual": {
             "type": "boolean"
           },
+          "isPending": {
+            "type": "boolean"
+          },
           "locationName": {
             "type": [
               "null",
@@ -9642,6 +9648,20 @@
             "format": "double"
           },
           "longitude": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "gpsLatitude": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "gpsLongitude": {
             "type": [
               "null",
               "number"
