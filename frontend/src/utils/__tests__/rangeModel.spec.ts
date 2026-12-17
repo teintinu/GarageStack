@@ -16,6 +16,7 @@ describe('rangeModel', () => {
     expect(at80?.rangeKm).toBeGreaterThan(
       estimates.find((estimate) => estimate.speedKmh === 120)!.rangeKm,
     )
+    expect(at80?.fullRangeKm).toBeCloseTo((at80?.rangeKm ?? 0) / 0.61, 1)
   })
 
   it('calibrates from two or more usable days and ignores short or empty days', () => {

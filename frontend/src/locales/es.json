@@ -1831,7 +1831,6 @@
     "timeEstimate": "Tiempo estimado",
     "energyCost": "Energía",
     "totalForecast": "Total previsto",
-    "idleInfo": "Ocupación: {price} por minuto después de {minutes} min de tolerancia.",
     "history": "Historial de cargas",
     "historyEmpty": "Todavía no hay cargas registradas.",
     "fastCharge": "rápida",
@@ -1846,7 +1845,7 @@
     "modelDescription": "Modelo físico: Cd 0,27, superficie frontal 2,26 m², masa 1.584 kg con conductor, rodadura 0,011, eficiencia 0,86 y carga auxiliar {aux} kW. El consumo real de los últimos 90 días calibra el resultado.",
     "speedColumn": "Velocidad",
     "consumptionColumn": "Consumo",
-    "rangeColumn": "Autonomía",
+    "rangeColumn": "Autonomía actual",
     "carIndicatedRange": "Autonomía indicada por el coche: {range} (puede usar un ciclo diferente).",
     "quickCheck": "Comprobación rápida",
     "maintenanceTitle": "Mantenimiento de GarageStack",
@@ -1873,6 +1872,9 @@
     "staleBar": "Sin contacto con el coche {time}",
     "notConnected": "No conectado",
     "connecting": "Conectando",
-    "timeUndefined": "Indefinido"
+    "timeUndefined": "Indefinido",
+    "fullRangeColumn": "Autonomía con batería llena",
+    "costPer100KmColumn": "Coste/100 km",
+    "averageKwhCost": "Coste medio del kWh en el historial, con tarifa de activación: {cost}"
   }
 }

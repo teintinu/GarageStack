@@ -8,6 +8,10 @@ import { useUnits } from '@/composables/useUnits'
 import { useNow } from '@/composables/useNow'
 import { useRefresh } from '@/composables/useRefresh'
 import { useRelativeTime } from '@/composables/useRelativeTime'
+import {
+  usePwaAlertNotifications,
+  type PwaAlertNotification,
+} from '@/composables/usePwaAlertNotifications'
 import { useUiSettingsStore } from '@/stores/settingsUi'
 import { safetyApi, type SafetyAlert } from '@/services/safetyApi'
 import {
@@ -249,14 +253,15 @@ const displayedPlans = computed(() => finishedPlans.value.slice(0, 8))
 const totalSpent = computed(() =>
   finishedPlans.value.reduce((sum, plan) => sum + (plan.totalCost ?? 0), 0),
 )
-const heatingOn = computed(() => {
-  const s = status.value
-  if (!s) return null
-  return (
-    (s.heatedSeatFrontLeft ?? 0) > 0 ||
-    (s.heatedSeatFrontRight ?? 0) > 0 ||
-    s.steeringWheelHeating === true
-  )
+const averageCostPerKwh = computed(() => {
+  let energy = 0
+  let cost = 0
+  for (const plan of finishedPlans.value) {
+    if (plan.totalCost === null || (plan.energyKwh ?? 0) <= 0.001) continue
+    energy += plan.energyKwh ?? 0
+    cost += plan.totalCost
+  }
+  return energy > 0 ? cost / energy : null
 })
 const reportAt = computed(() => (status.value ? lastReportAt(status.value) : null))
 const ageMinutes = computed(() => {
@@ -276,14 +281,11 @@ const staleLabel = computed(() => {
 interface CarIssue {
   id: string
   text: string
-  action?: 'lock' | 'heatingOff'
 }
 const carIssues = computed<CarIssue[]>(() => {
   const car = status.value
   if (!car) return []
   const issues: CarIssue[] = []
-  if (car.isLocked === false)
-    issues.push({ id: 'unlocked', text: t('home.issueUnlocked'), action: 'lock' })
   const somethingOpen =
     car.driverDoorOpen === true ||
     car.passengerDoorOpen === true ||
@@ -296,10 +298,6 @@ const carIssues = computed<CarIssue[]>(() => {
     car.rearLeftWindowOpen === true ||
     car.rearRightWindowOpen === true
   if (somethingOpen) issues.push({ id: 'open', text: t('home.issueOpen') })
-  if (heatingOn.value === true)
-    issues.push({ id: 'heating', text: t('home.issueHeating'), action: 'heatingOff' })
-  if (homeMode(car) === 'driving' && car.lightsDippedBeam === false)
-    issues.push({ id: 'lights', text: t('home.issueLights') })
   const pressures = [
     car.tyrePressureFrontLeft,
     car.tyrePressureFrontRight,
@@ -320,6 +318,21 @@ const carIssues = computed<CarIssue[]>(() => {
     })
   return issues
 })
+const pwaNotifications = computed<PwaAlertNotification[]>(() => [
+  ...alerts.value.map((alert) => ({
+    key: `alert:${alert.id}`,
+    tag: `safety-${alert.kind}`,
+    title: alert.title,
+    body: alert.message,
+  })),
+  ...carIssues.value.map((issue) => ({
+    key: `issue:${issue.id}`,
+    tag: `issue-${issue.id}`,
+    title: t('home.issuesTitle'),
+    body: issue.text,
+  })),
+])
+usePwaAlertNotifications(() => pwaNotifications.value)
 const tabs = computed(() => [
   { id: 'car' as const, icon: 'car-side', label: t('home.tabs.car') },
   { id: 'charge' as const, icon: 'bolt', label: t('home.tabs.charge') },
@@ -605,6 +618,11 @@ function formatMoney(value: number): string {
   return formatCurrency(value, settings.effectiveCurrency)
 }
 
+function formatCostPer100Km(consumptionKwhPer100Km: number): string {
+  const costPerKwh = averageCostPerKwh.value ?? 1
+  return formatMoney(consumptionKwhPer100Km * costPerKwh)
+}
+
 function yesNo(value: boolean | null): string {
   if (value === null) return t('home.unknown')
   return value ? t('home.yes') : t('home.no')
@@ -815,31 +833,11 @@ async function applyPlan() {
           </div>
         </div>
 
-        <section class="card home-issues">
+        <section v-if="carIssues.length > 0" class="card home-issues">
           <h2>{{ t('home.issuesTitle') }}</h2>
-          <p v-if="carIssues.length === 0" class="home-success">{{ t('home.noIssues') }}</p>
-          <ul v-else class="home-issue-list">
+          <ul class="home-issue-list">
             <li v-for="issue in carIssues" :key="issue.id" class="home-issue">
               <span>{{ issue.text }}</span>
-              <button
-                v-if="issue.action === 'lock'"
-                type="button"
-                class="btn btn-primary btn-sm"
-                :disabled="store.anySending"
-                @click="lockNow"
-              >
-                <font-awesome-icon icon="lock" />
-                {{ t('home.lockNow') }}
-              </button>
-              <button
-                v-else-if="issue.action === 'heatingOff'"
-                type="button"
-                class="btn btn-primary btn-sm"
-                :disabled="store.anySending"
-                @click="turnOffHeatingNow"
-              >
-                {{ t('home.turnOffHeating') }}
-              </button>
             </li>
           </ul>
         </section>
@@ -971,14 +969,6 @@ async function applyPlan() {
               <strong>{{ formatMoney(chargingEstimate.totalCost) }}</strong>
             </div>
           </div>
-          <p class="home-note">
-            {{
-              t('home.idleInfo', {
-                price: formatMoney(chargingEstimate.idleCostPerMinute),
-                minutes: graceMinutesText,
-              })
-            }}
-          </p>
           <p v-if="mode === 'charging'" class="home-note">
             {{ t('home.chargedEnergy', { energy: kilowattHours(chargedEnergyKwh) }) }}
           </p>
@@ -1071,13 +1061,20 @@ async function applyPlan() {
             <span>{{ t('home.speedColumn') }}</span>
             <span>{{ t('home.consumptionColumn') }}</span>
             <span>{{ t('home.rangeColumn') }}</span>
+            <span>{{ t('home.fullRangeColumn') }}</span>
+            <span>{{ t('home.costPer100KmColumn') }}</span>
           </div>
           <div v-for="estimate in estimates" :key="estimate.speedKmh" class="home-range-row">
             <strong>{{ measure('speed', estimate.speedKmh) }}</strong>
             <span>{{ consumption(estimate.consumptionKwhPer100Km) }}</span>
             <strong>{{ measure('distance', estimate.rangeKm) }}</strong>
+            <strong>{{ measure('distance', estimate.fullRangeKm) }}</strong>
+            <span>{{ formatCostPer100Km(estimate.consumptionKwhPer100Km) }}</span>
           </div>
         </section>
+        <p v-if="averageCostPerKwh !== null" class="home-note">
+          {{ t('home.averageKwhCost', { cost: formatMoney(averageCostPerKwh) }) }}
+        </p>
         <p class="home-note">
           {{ t('home.carIndicatedRange', { range: measure('distance', status.electricRangeKm) }) }}
         </p>

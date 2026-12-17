@@ -24,6 +24,7 @@ export interface RangeEstimate {
   speedKmh: number
   consumptionKwhPer100Km: number
   rangeKm: number
+  fullRangeKm: number
 }
 
 export interface RangeCalibration {
@@ -76,6 +77,7 @@ export function rangeEstimates(
       speedKmh,
       consumptionKwhPer100Km: consumption,
       rangeKm: consumption > 0 ? (usableRemaining / consumption) * 100 : 0,
+      fullRangeKm: consumption > 0 ? (RANGE_MODEL.usableBatteryKwh / consumption) * 100 : 0,
     }
   })
 }

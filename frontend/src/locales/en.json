@@ -1831,7 +1831,6 @@
     "timeEstimate": "Estimated time",
     "energyCost": "Energy",
     "totalForecast": "Forecast total",
-    "idleInfo": "Idle: {price} per minute after {minutes} min of grace.",
     "history": "Charging history",
     "historyEmpty": "No charging sessions recorded yet.",
     "fastCharge": "fast",
@@ -1846,7 +1845,7 @@
     "modelDescription": "Physical model: Cd 0.27, frontal area 2.26 m², mass 1,584 kg with driver, rolling resistance 0.011, efficiency 0.86 and auxiliary load {aux} kW. Real consumption from the last 90 days calibrates the result.",
     "speedColumn": "Speed",
     "consumptionColumn": "Consumption",
-    "rangeColumn": "Range",
+    "rangeColumn": "Current range",
     "carIndicatedRange": "Range shown by the car: {range} (it may use a different cycle).",
     "quickCheck": "Quick check",
     "maintenanceTitle": "GarageStack maintenance",
@@ -1873,6 +1872,9 @@
     "staleBar": "No contact with the car {time}",
     "notConnected": "Not connected",
     "connecting": "Connecting",
-    "timeUndefined": "Undefined"
+    "timeUndefined": "Undefined",
+    "fullRangeColumn": "Full battery range",
+    "costPer100KmColumn": "Cost/100 km",
+    "averageKwhCost": "Average cost per kWh in history, including activation fee: {cost}"
   }
 }

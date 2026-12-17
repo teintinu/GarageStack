@@ -357,11 +357,14 @@
 
 .home-range-row {
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  gap: 0.5rem;
+  grid-template-columns:
+    minmax(0, 0.9fr) minmax(0, 1.15fr) minmax(0, 0.95fr) minmax(0, 0.95fr)
+    minmax(0, 0.9fr);
+  gap: 0.3rem;
   padding: 0.3rem 0;
   border-top: 1px solid var(--color-border);
-  font-size: 0.82rem;
+  font-size: 0.72rem;
+  overflow-wrap: anywhere;
 }
 
 .home-range-row:first-child {
@@ -370,7 +373,8 @@
 
 .home-range-row--head {
   color: var(--color-text-muted);
-  font-size: 0.72rem;
+  font-size: 0.62rem;
+  line-height: 1.15;
 }
 
 .home-range-row span:last-child,

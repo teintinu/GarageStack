@@ -1831,7 +1831,6 @@
     "timeEstimate": "Geschatte tijd",
     "energyCost": "Energie",
     "totalForecast": "Totaal geschat",
-    "idleInfo": "Stilstand: {price} per minuut na {minutes} min grace.",
     "history": "Laadgeschiedenis",
     "historyEmpty": "Nog geen laadsessies vastgelegd.",
     "fastCharge": "snel",
@@ -1846,7 +1845,7 @@
     "modelDescription": "Fysiek model: Cd 0,27, frontaal oppervlak 2,26 m², massa 1.584 kg met bestuurder, rolweerstand 0,011, rendement 0,86 en hulplast {aux} kW. Het echte verbruik van de laatste 90 dagen kalibreert het resultaat.",
     "speedColumn": "Snelheid",
     "consumptionColumn": "Verbruik",
-    "rangeColumn": "Actieradius",
+    "rangeColumn": "Huidige actieradius",
     "carIndicatedRange": "Actieradius volgens de auto: {range} (mogelijk een andere cyclus).",
     "quickCheck": "Snelle controle",
     "maintenanceTitle": "GarageStack-onderhoud",
@@ -1873,6 +1872,9 @@
     "staleBar": "Geen contact met de auto {time}",
     "notConnected": "Niet aangesloten",
     "connecting": "Verbinden",
-    "timeUndefined": "Onbekend"
+    "timeUndefined": "Onbekend",
+    "fullRangeColumn": "Volle accu",
+    "costPer100KmColumn": "Kosten/100 km",
+    "averageKwhCost": "Gemiddelde kWh-prijs in geschiedenis, inclusief activeringskosten: {cost}"
   }
 }
