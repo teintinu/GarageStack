@@ -96,7 +96,8 @@
       "creditInvalid": "Tegoed mag niet negatief zijn.",
       "remove": "App verwijderen",
       "confirmRemove": "Verwijderen?"
-    }
+    },
+    "locateOnMap": "Bekijk op kaart"
   },
   "dashboard": {
     "title": "Dashboard",

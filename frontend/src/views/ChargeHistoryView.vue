@@ -101,6 +101,11 @@ function planPrice(plan: ChargingPlan): string | null {
   return formatCurrency(plan.totalCost / energy, uiSettings.effectiveCurrency)
 }
 
+function planMapUrl(plan: ChargingPlan): string | null {
+  if (plan.latitude === null || plan.longitude === null) return null
+  return `https://www.openstreetmap.org/?mlat=${plan.latitude}&mlon=${plan.longitude}#map=16/${plan.latitude}/${plan.longitude}`
+}
+
 function planCity(plan: ChargingPlan): string | null {
   if (plan.city) return plan.city
   if (plan.latitude === null || plan.longitude === null) return null
@@ -346,6 +351,17 @@ watch(charges, (now) => {
                 <span v-if="plan.isManual" class="charge-history-plan__tag">
                   {{ t('home.manualEntry') }}
                 </span>
+                <a
+                  v-if="planMapUrl(plan)"
+                  class="btn btn-secondary btn-sm"
+                  :href="planMapUrl(plan)!"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  :title="t('chargeHistory.locateOnMap')"
+                  :aria-label="t('chargeHistory.locateOnMap')"
+                >
+                  <font-awesome-icon icon="location-dot" />
+                </a>
                 <button
                   v-if="plan.isManual"
                   type="button"

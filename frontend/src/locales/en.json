@@ -96,7 +96,8 @@
       "creditInvalid": "Credit cannot be negative.",
       "remove": "Remove app",
       "confirmRemove": "Remove?"
-    }
+    },
+    "locateOnMap": "Show on map"
   },
   "dashboard": {
     "title": "Dashboard",

@@ -25,6 +25,52 @@ const wrapper = useTemplateRef<HTMLElement>('wrapper')
 const { mapInstance, bindMapReady } = useLeafletMap(wrapper)
 useBasemap(mapInstance)
 
+const MAP_VIEW_KEY = 'garagestack:charge-history-map-view'
+
+interface SavedMapView {
+  lat: number
+  lng: number
+  zoom: number
+}
+
+function readMapView(): SavedMapView | null {
+  try {
+    const raw = localStorage.getItem(MAP_VIEW_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as Partial<SavedMapView>
+    if (
+      typeof parsed.lat !== 'number' ||
+      typeof parsed.lng !== 'number' ||
+      typeof parsed.zoom !== 'number' ||
+      !Number.isFinite(parsed.lat) ||
+      !Number.isFinite(parsed.lng) ||
+      !Number.isFinite(parsed.zoom) ||
+      parsed.lat < -90 ||
+      parsed.lat > 90 ||
+      parsed.lng < -180 ||
+      parsed.lng > 180 ||
+      parsed.zoom < 0 ||
+      parsed.zoom > 22
+    )
+      return null
+    return { lat: parsed.lat, lng: parsed.lng, zoom: parsed.zoom }
+  } catch {
+    return null
+  }
+}
+
+function saveMapView(map: LeafletMap) {
+  const center = map.getCenter()
+  try {
+    localStorage.setItem(
+      MAP_VIEW_KEY,
+      JSON.stringify({ lat: center.lat, lng: center.lng, zoom: map.getZoom() }),
+    )
+  } catch {
+    // Private mode or disabled storage simply leaves this visit without persistence.
+  }
+}
+
 function locationName(name: string): string {
   return name || t('chargeHistory.unnamedLocation')
 }
@@ -58,24 +104,33 @@ watch(
   () => locations.value.length,
   async () => {
     await nextTick()
-    if (mapInstance.value) fitAll(mapInstance.value)
+    if (mapInstance.value && !readMapView()) fitAll(mapInstance.value)
   },
 )
 
 let initialFitTimer: ReturnType<typeof setTimeout> | null = null
+let viewSaveHandler: (() => void) | null = null
 
 function onMapReady(map: LeafletMap) {
   bindMapReady(map, (ready) => {
-    fitAll(ready)
-    // The map may get its final grid height just after the first layout pass.
-    initialFitTimer = setTimeout(() => {
-      if (mapInstance.value) fitAll(mapInstance.value)
-    }, 250)
+    const saved = readMapView()
+    if (saved) {
+      ready.setView([saved.lat, saved.lng], saved.zoom, { animate: false })
+    } else {
+      fitAll(ready)
+      // The map may get its final grid height just after the first layout pass.
+      initialFitTimer = setTimeout(() => {
+        if (mapInstance.value && !readMapView()) fitAll(mapInstance.value)
+      }, 250)
+    }
+    viewSaveHandler = () => saveMapView(ready)
+    ready.on('moveend zoomend', viewSaveHandler)
   })
 }
 
 onUnmounted(() => {
   if (initialFitTimer) clearTimeout(initialFitTimer)
+  if (viewSaveHandler) mapInstance.value?.off('moveend zoomend', viewSaveHandler)
 })
 </script>
 

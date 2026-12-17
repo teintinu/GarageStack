@@ -96,7 +96,8 @@
       "creditInvalid": "O crédito não pode ser negativo.",
       "remove": "Eliminar app",
       "confirmRemove": "Eliminar?"
-    }
+    },
+    "locateOnMap": "Localizar no mapa"
   },
   "dashboard": {
     "title": "Painel",
