@@ -1,6 +1,7 @@
 using GarageStack.Api.Services;
 using GarageStack.Core.Configuration;
 using GarageStack.Core.Helpers;
+using GarageStack.Data.Services;
 
 namespace GarageStack.Api.Endpoints;
 
@@ -44,6 +45,28 @@ public static class MapEndpoints
         .Produces<ChargingStationDto[]>()
         .ProducesProblem(StatusCodes.Status400BadRequest)
         .WithSummary("Get nearby EV charging stations from Open Charge Map");
+
+        group.MapGet("/search", async (
+            string query,
+            string? language,
+            int? limit,
+            NominatimApiClient nominatim,
+            CancellationToken ct) =>
+        {
+            var trimmed = query.Trim();
+            if (trimmed.Length is < 2 or > 100)
+                return ApiProblems.BadRequest("map.searchQuery", "query must be between 2 and 100 characters");
+
+            var results = await nominatim.SearchAsync(
+                trimmed,
+                GeocodeDefaults.NormalizeLanguage(language),
+                Math.Clamp(limit ?? 5, 1, 10),
+                ct);
+            return Results.Ok(results);
+        })
+        .Produces<NominatimSearchResult[]>()
+        .ProducesProblem(StatusCodes.Status400BadRequest)
+        .WithSummary("Search places, cities, states and POIs by name via the OSM Nominatim geocoder");
 
         group.MapGet("/poi/brands", async (
             string type,

@@ -19,6 +19,14 @@ export interface ChargingStation {
   connectors: Connector[]
 }
 
+export interface MapSearchResult {
+  latitude: number
+  longitude: number
+  displayName: string
+  name: string | null
+  type: string | null
+}
+
 export interface PoiItem {
   externalId: string
   poiType: string
@@ -114,6 +122,10 @@ export const mapApi = {
   ) => {
     const query = buildQuery({ lat, lng, distanceKm, minPowerKw, maxPowerKw })
     return request<ChargingStation[]>(`/api/map/charging-stations${query}`)
+  },
+  searchPlaces: (queryText: string, language = 'en', limit = 5) => {
+    const query = buildQuery({ query: queryText, language, limit })
+    return request<MapSearchResult[]>(`/api/map/search${query}`)
   },
   poi: (type: string, lat: number, lng: number, radiusKm: number, vehicleType: string) => {
     const query = buildQuery({ type, lat, lng, radiusKm, vehicleType })

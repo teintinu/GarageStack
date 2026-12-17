@@ -41,6 +41,57 @@ public sealed class NominatimApiClient(
     /// <summary>Whether this deployment lets coordinates go to a geocoder at all (<see cref="GeocodingOptions.Enabled"/>).</summary>
     public bool IsEnabled => options.Enabled;
 
+    /// <summary>
+    /// Searches by place, city, state or POI name. Returns an empty list when disabled,
+    /// rate-limited or when upstream fails; the caller can try again later.
+    /// </summary>
+    public async Task<IReadOnlyList<NominatimSearchResult>> SearchAsync(
+        string query, string language, int limit, CancellationToken ct = default)
+    {
+        if (!IsEnabled || string.IsNullOrWhiteSpace(query)) return [];
+
+        using var entry = await _gate.TryEnterAsync(GateTimeout, failWhenBackingOff: true, ct);
+        if (!entry.Entered)
+        {
+            logger.LogDebug("Nominatim refused search ({Refusal})", entry.Refusal);
+            return [];
+        }
+
+        try
+        {
+            var url = $"{BaseUrl}/search?format=jsonv2&addressdetails=1&limit={limit}" +
+                      $"&accept-language={language}&q={Uri.EscapeDataString(query)}";
+            var client = httpClientFactory.CreateClient(HttpClientName);
+            using var answer = await _gate.SendAsync(
+                token => client.GetAsync(url, token), MinInterval, honourBackoff: true, RetryAfter429, ct);
+            var response = answer.Response;
+            if (answer.Backoff is not null)
+            {
+                logger.LogDebug("Nominatim search {Status}, backing off", (int)response.StatusCode);
+                return [];
+            }
+
+            response.EnsureSuccessStatusCode();
+            var results = await UpstreamJson.ReadAsync<List<NominatimSearchResponse>>(response, MaxResponseBytes, ct);
+            if (results is null) return [];
+            var parsed = new List<NominatimSearchResult>();
+            foreach (var result in results)
+            {
+                if (!double.TryParse(result.Lat, NumberStyles.Float, CultureInfo.InvariantCulture, out var lat) ||
+                    !double.TryParse(result.Lon, NumberStyles.Float, CultureInfo.InvariantCulture, out var lon) ||
+                    string.IsNullOrWhiteSpace(result.DisplayName)) continue;
+                parsed.Add(new NominatimSearchResult(lat, lon, result.DisplayName!, result.Name, result.Type));
+                if (parsed.Count >= limit) break;
+            }
+            return parsed;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogWarning(ex, "Nominatim search failed");
+            return [];
+        }
+    }
+
     private string BaseUrl => options.BaseUrl.TrimEnd('/');
 
     /// <summary>
@@ -145,4 +196,21 @@ public sealed class NominatimApiClient(
         // object on others; we only ever check whether it is there at all.
         [JsonPropertyName("error")] public JsonElement? Error { get; init; }
     }
+}
+
+/// <summary>One place found by a name search, with coordinates for a map or a nearby-stations query.</summary>
+public sealed record NominatimSearchResult(
+    double Latitude,
+    double Longitude,
+    string DisplayName,
+    string? Name,
+    string? Type);
+
+internal sealed class NominatimSearchResponse
+{
+    [JsonPropertyName("lat")] public string? Lat { get; init; }
+    [JsonPropertyName("lon")] public string? Lon { get; init; }
+    [JsonPropertyName("display_name")] public string? DisplayName { get; init; }
+    [JsonPropertyName("name")] public string? Name { get; init; }
+    [JsonPropertyName("type")] public string? Type { get; init; }
 }

@@ -47,6 +47,7 @@ const plans = ref<ChargingPlan[]>([])
 const registeredPlans = computed(() => plans.value.filter((plan) => plan.endedAt !== null))
 const manualChargingOpen = ref(false)
 const manualSaved = ref(false)
+const editingPlan = ref<ChargingPlan | null>(null)
 const loading = ref(false)
 const loadError = ref<unknown>(null)
 // Kept in the settings, as the map's period is, so the page comes back on the one it was left on.
@@ -95,6 +96,21 @@ async function loadPlans(): Promise<void> {
 function onManualSaved() {
   manualSaved.value = true
   void loadPlans()
+}
+
+function openManual() {
+  editingPlan.value = null
+  manualChargingOpen.value = true
+}
+
+function openEdit(plan: ChargingPlan) {
+  editingPlan.value = plan
+  manualChargingOpen.value = true
+}
+
+function closeManual() {
+  manualChargingOpen.value = false
+  editingPlan.value = null
 }
 
 const energyContext = computed((): ChargeEnergyContext => ({
@@ -216,7 +232,7 @@ watch(charges, (now) => {
           class="btn btn-primary"
           :disabled="!vin || !connection.reachable"
           :title="t('chargeHistory.addManual')"
-          @click="manualChargingOpen = true"
+          @click="openManual"
         >
           <AddIcon icon="bolt" /><span class="btn__label">{{ t('chargeHistory.addManual') }}</span>
         </button>
@@ -271,9 +287,21 @@ watch(charges, (now) => {
           <li v-for="plan in registeredPlans" :key="plan.id" class="charge-history-plan">
             <div class="charge-history-plan__head">
               <strong>{{ formatPlanDate(plan) }}</strong>
-              <span v-if="plan.isManual" class="charge-history-plan__tag">
-                {{ t('home.manualEntry') }}
-              </span>
+              <div class="charge-history-plan__actions">
+                <span v-if="plan.isManual" class="charge-history-plan__tag">
+                  {{ t('home.manualEntry') }}
+                </span>
+                <button
+                  v-if="plan.isManual"
+                  type="button"
+                  class="btn btn-secondary btn-sm"
+                  :title="t('chargeHistory.editManual')"
+                  @click="openEdit(plan)"
+                >
+                  <font-awesome-icon icon="pen-to-square" />
+                  <span class="btn__label">{{ t('chargeHistory.editManual') }}</span>
+                </button>
+              </div>
             </div>
             <p class="text-muted text-sm">
               {{ planLocation(plan) ?? t('chargeHistory.unnamedLocation') }}
@@ -335,7 +363,8 @@ watch(charges, (now) => {
     <ManualChargingModal
       :open="manualChargingOpen"
       :vin="vin ?? ''"
-      @close="manualChargingOpen = false"
+      :plan="editingPlan"
+      @close="closeManual"
       @saved="onManualSaved"
     />
   </div>

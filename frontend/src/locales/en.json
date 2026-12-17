@@ -78,7 +78,8 @@
     "priceLow": "Below -1 standard deviation",
     "priceMid": "Near the median",
     "priceHigh": "Above +1 standard deviation",
-    "unnamedLocation": "Location not given"
+    "unnamedLocation": "Location not given",
+    "editManual": "Edit"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -1446,7 +1447,11 @@
       "recentLocations": "Previously used places",
       "searchLabel": "Search by name",
       "searchPlaceholder": "Charging station name",
-      "noSearchResults": "No charging station with that name."
+      "noSearchResults": "No charging station with that name.",
+      "editTitle": "Edit charge",
+      "searchAction": "Search",
+      "searchNear": "Charging stations near {place}",
+      "searchError": "Could not search for that place."
     }
   },
   "climateSchedules": {

@@ -78,7 +78,8 @@
     "priceLow": "Onder -1 standaardafwijking",
     "priceMid": "Dicht bij de mediaan",
     "priceHigh": "Boven +1 standaardafwijking",
-    "unnamedLocation": "Locatie niet opgegeven"
+    "unnamedLocation": "Locatie niet opgegeven",
+    "editManual": "Bewerken"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -1446,7 +1447,11 @@
       "recentLocations": "Eerder gebruikte plaatsen",
       "searchLabel": "Zoek op naam",
       "searchPlaceholder": "Naam van laadpaal",
-      "noSearchResults": "Geen laadpaal met die naam."
+      "noSearchResults": "Geen laadpaal met die naam.",
+      "editTitle": "Laadsessie bewerken",
+      "searchAction": "Zoeken",
+      "searchNear": "Laadpalen in de buurt van {place}",
+      "searchError": "Kon die plaats niet zoeken."
     }
   },
   "climateSchedules": {

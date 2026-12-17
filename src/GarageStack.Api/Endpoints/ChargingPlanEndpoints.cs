@@ -81,21 +81,8 @@ internal static class ChargingPlanEndpoints
         {
             var vehicle = httpContext.ResolvedVehicle();
             var now = clock.GetUtcNow().UtcDateTime;
+            if (ValidateManual(req, now) is { } error) return ApiProblems.BadRequest(error);
             var performedAt = AsUtc(req.PerformedAt);
-            if (performedAt > now.AddDays(1))
-                return ApiProblems.BadRequest(new("chargingPlan.manualDate", "The charge date cannot be in the future"));
-            if (double.IsNaN(req.EnergyKwh) || double.IsInfinity(req.EnergyKwh) || req.EnergyKwh <= 0 || req.EnergyKwh > 500)
-                return ApiProblems.BadRequest(new("chargingPlan.manualEnergy", "Energy must be between 0 and 500 kWh"));
-            if (double.IsNaN(req.TotalCost) || double.IsInfinity(req.TotalCost) || req.TotalCost < 0)
-                return ApiProblems.BadRequest(new("chargingPlan.manualCost", "Cost cannot be negative"));
-            if (req.LocationName is { Length: > 200 })
-                return ApiProblems.BadRequest(new("chargingPlan.manualLocation", "Location name must be 200 characters or fewer"));
-            if ((req.Latitude is null) != (req.Longitude is null))
-                return ApiProblems.BadRequest(new("chargingPlan.manualLocation", "Set both latitude and longitude, or neither"));
-            if (req.Latitude is { } lat && (!double.IsFinite(lat) || lat is < -90 or > 90))
-                return ApiProblems.BadRequest(new("chargingPlan.manualLocation", "Latitude must be between -90 and 90"));
-            if (req.Longitude is { } lng && (!double.IsFinite(lng) || lng is < -180 or > 180))
-                return ApiProblems.BadRequest(new("chargingPlan.manualLocation", "Longitude must be between -180 and 180"));
 
             var plan = new ChargingPlan
             {
@@ -127,6 +114,36 @@ internal static class ChargingPlanEndpoints
         .Produces<ChargingPlanDto>()
         .ProducesProblem(StatusCodes.Status400BadRequest)
         .WithSummary("Record a past charge by hand with its energy and total cost");
+
+        group.MapPut("/{id:long}", async (
+            HttpContext httpContext, long id, ManualChargingRequest req, AppDbContext db,
+            TimeProvider clock, CancellationToken ct) =>
+        {
+            var vehicle = httpContext.ResolvedVehicle();
+            var now = clock.GetUtcNow().UtcDateTime;
+            var plan = await db.ChargingPlans.FirstOrDefaultAsync(p => p.Id == id && p.VehicleId == vehicle.Id, ct);
+            if (plan is null) return Results.NotFound();
+            if (!plan.IsManual)
+                return ApiProblems.BadRequest(new("chargingPlan.manualOnly", "Only manually recorded charges can be edited"));
+            if (ValidateManual(req, now) is { } error) return ApiProblems.BadRequest(error);
+            var performedAt = AsUtc(req.PerformedAt);
+
+            plan.StartedAt = performedAt;
+            plan.EndedAt = performedAt;
+            plan.EnergyKwh = req.EnergyKwh;
+            plan.TotalCost = req.TotalCost;
+            plan.PricePerKwh = req.TotalCost / req.EnergyKwh;
+            plan.LocationName = string.IsNullOrWhiteSpace(req.LocationName) ? null : req.LocationName.Trim();
+            plan.Latitude = req.Latitude;
+            plan.Longitude = req.Longitude;
+            plan.UpdatedAt = now;
+            await db.SaveChangesAsync(ct);
+            return Results.Ok(ToDto(plan));
+        })
+        .Produces<ChargingPlanDto>()
+        .ProducesProblem(StatusCodes.Status400BadRequest)
+        .Produces(StatusCodes.Status404NotFound)
+        .WithSummary("Edit a manually recorded charging entry");
 
         group.MapPost("/{id:long}/finish", async (
             HttpContext httpContext, long id, AppDbContext db, ITelemetryRepository telemetry,
@@ -160,6 +177,25 @@ internal static class ChargingPlanEndpoints
         value.Kind == DateTimeKind.Unspecified
             ? DateTime.SpecifyKind(value, DateTimeKind.Utc)
             : value.ToUniversalTime();
+
+    private static ValidationError? ValidateManual(ManualChargingRequest req, DateTime now)
+    {
+        if (AsUtc(req.PerformedAt) > now.AddDays(1))
+            return new("chargingPlan.manualDate", "The charge date cannot be in the future");
+        if (double.IsNaN(req.EnergyKwh) || double.IsInfinity(req.EnergyKwh) || req.EnergyKwh <= 0 || req.EnergyKwh > 500)
+            return new("chargingPlan.manualEnergy", "Energy must be between 0 and 500 kWh");
+        if (double.IsNaN(req.TotalCost) || double.IsInfinity(req.TotalCost) || req.TotalCost < 0)
+            return new("chargingPlan.manualCost", "Cost cannot be negative");
+        if (req.LocationName is { Length: > 200 })
+            return new("chargingPlan.manualLocation", "Location name must be 200 characters or fewer");
+        if ((req.Latitude is null) != (req.Longitude is null))
+            return new("chargingPlan.manualLocation", "Set both latitude and longitude, or neither");
+        if (req.Latitude is { } lat && (!double.IsFinite(lat) || lat is < -90 or > 90))
+            return new("chargingPlan.manualLocation", "Latitude must be between -90 and 90");
+        if (req.Longitude is { } lng && (!double.IsFinite(lng) || lng is < -180 or > 180))
+            return new("chargingPlan.manualLocation", "Longitude must be between -180 and 180");
+        return null;
+    }
 
     private static ValidationError? Validate(ChargingPlanRequest req)
     {

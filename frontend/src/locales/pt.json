@@ -78,7 +78,8 @@
     "priceLow": "Abaixo de -1 desvio padrão",
     "priceMid": "Perto da mediana",
     "priceHigh": "Acima de +1 desvio padrão",
-    "unnamedLocation": "Local não informado"
+    "unnamedLocation": "Local não informado",
+    "editManual": "Editar"
   },
   "dashboard": {
     "title": "Painel",
@@ -1446,7 +1447,11 @@
       "recentLocations": "Locais usados",
       "searchLabel": "Pesquisar pelo nome",
       "searchPlaceholder": "Nome do eletroposto",
-      "noSearchResults": "Nenhum eletroposto com esse nome."
+      "noSearchResults": "Nenhum eletroposto com esse nome.",
+      "editTitle": "Editar abastecimento",
+      "searchAction": "Pesquisar",
+      "searchNear": "Eletropostos perto de {place}",
+      "searchError": "Não foi possível pesquisar esse local."
     }
   },
   "climateSchedules": {

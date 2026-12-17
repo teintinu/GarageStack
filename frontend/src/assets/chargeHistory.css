@@ -168,3 +168,9 @@
     min-height: 20rem;
   }
 }
+
+.charge-history-plan__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}

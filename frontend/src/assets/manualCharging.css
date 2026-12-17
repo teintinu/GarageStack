@@ -134,3 +134,18 @@
   border: 2px solid #fff;
   box-shadow: 0 1px 6px rgb(0 0 0 / 40%);
 }
+
+.manual-charging__search-row {
+  display: flex;
+  align-items: stretch;
+  gap: 0.4rem;
+}
+
+.manual-charging__search-row .form-control {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.manual-charging__search-row .btn {
+  flex: 0 0 auto;
+}
