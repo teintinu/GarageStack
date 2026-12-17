@@ -194,8 +194,10 @@
 .station-picker-popover {
   display: flex;
   flex-direction: column;
-  width: min(58rem, 100%);
-  max-height: min(52rem, calc(100dvh - 2rem));
+  width: calc(100vw - 2rem);
+  height: calc(100dvh - 2rem);
+  max-width: none;
+  max-height: none;
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
   background: var(--color-surface);
@@ -219,10 +221,13 @@
 
 .station-picker-popover__body {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   gap: 0.75rem;
+  min-height: 0;
   padding: 1rem;
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .station-picker-popover__footer {
@@ -237,5 +242,90 @@
 @media (width >= 768px) {
   .station-picker-popover__body {
     padding: 1.25rem;
+  }
+}
+
+@media (width <= 480px) {
+  .station-picker-backdrop {
+    padding: 0.5rem;
+  }
+
+  .station-picker-popover {
+    width: calc(100vw - 1rem);
+    height: calc(100dvh - 1rem);
+  }
+}
+
+.station-picker-popover__body--split {
+  display: grid;
+  grid-template-columns: minmax(16rem, 0.8fr) minmax(0, 1.4fr);
+  gap: 1rem;
+  align-items: stretch;
+  overflow: hidden;
+}
+
+.station-picker-popover__side {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.station-picker-popover__main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-height: 0;
+}
+
+.station-picker-popover__tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.75rem;
+}
+
+.station-picker-popover__used-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin-top: 0.25rem;
+}
+
+.station-picker-popover__main .manual-charging__map {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 16rem;
+}
+
+.station-picker-popover__results {
+  flex: 0 1 35%;
+  min-height: 7rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+@media (width <= 767px) {
+  .station-picker-popover__body--split {
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+  }
+
+  .station-picker-popover__side,
+  .station-picker-popover__main {
+    overflow: visible;
+  }
+
+  .station-picker-popover__main .manual-charging__map {
+    flex: none;
+    height: 45dvh;
+    min-height: 14rem;
+  }
+
+  .station-picker-popover__results {
+    flex: none;
+    max-height: none;
+    overflow: visible;
   }
 }

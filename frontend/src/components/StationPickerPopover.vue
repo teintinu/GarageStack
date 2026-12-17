@@ -328,142 +328,160 @@ function confirm() {
           </button>
         </div>
 
-        <div class="station-picker-popover__body">
-          <div class="form-group">
-            <label for="station-picker-name">{{ t('planner.manualCharging.location') }}</label>
-            <input
-              id="station-picker-name"
-              v-model="name"
-              type="text"
-              class="form-control"
-              maxlength="200"
-              :placeholder="t('planner.manualCharging.locationPlaceholder')"
-              @input="onNameInput"
-            />
-            <div v-if="recentLocations.length > 0" class="manual-charging__recent">
-              <span class="text-xs text-muted">
-                {{ t('planner.manualCharging.recentLocations') }}
-              </span>
-              <div class="manual-charging__recent-list">
-                <button
-                  v-for="location in recentLocations"
-                  :key="location.name"
-                  type="button"
-                  class="manual-charging__recent-chip"
-                  :class="{
-                    'manual-charging__recent-chip--selected': name === location.name,
-                  }"
-                  @click="selectRecentLocation(location)"
-                >
-                  {{ location.name }} ({{ location.count }})
-                </button>
+        <div class="station-picker-popover__body station-picker-popover__body--split">
+          <aside class="station-picker-popover__side">
+            <div class="form-group">
+              <label for="station-picker-name">{{ t('planner.manualCharging.location') }}</label>
+              <input
+                id="station-picker-name"
+                v-model="name"
+                type="text"
+                class="form-control"
+                maxlength="200"
+                :placeholder="t('planner.manualCharging.locationPlaceholder')"
+                @input="onNameInput"
+              />
+              <div v-if="recentLocations.length > 0" class="manual-charging__recent">
+                <span class="text-xs text-muted">
+                  {{ t('planner.manualCharging.recentLocations') }}
+                </span>
+                <div class="station-picker-popover__used-list">
+                  <button
+                    v-for="location in recentLocations"
+                    :key="location.name"
+                    type="button"
+                    class="manual-charging__station"
+                    :class="{
+                      'manual-charging__station--selected': name === location.name,
+                    }"
+                    @click="selectRecentLocation(location)"
+                  >
+                    <span class="manual-charging__station-icon">
+                      <font-awesome-icon icon="charging-station" />
+                    </span>
+                    <span class="manual-charging__station-text">
+                      <span class="manual-charging__station-name">{{ location.name }}</span>
+                      <span class="text-muted text-xs">
+                        {{ t('chargeHistory.chargesAtLocation', { count: location.count }) }}
+                      </span>
+                    </span>
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
+          </aside>
 
-          <button type="button" class="btn btn-secondary btn-sm" @click="locateMe">
-            <font-awesome-icon icon="location-dot" />
-            {{ t('planner.manualCharging.useLocation') }}
-          </button>
-
-          <div ref="wrapper" class="manual-charging__map">
-            <LMap :zoom="13" :center="mapCenter" @ready="onMapReady" @click="onMapClick">
-              <LMarker
-                v-for="station in stationOptions"
-                :key="station.id"
-                :lat-lng="[station.latitude, station.longitude]"
-                :title="station.title"
-                @click="selectStation(station)"
-              >
-                <LIcon
-                  :icon-size="[30, 30]"
-                  :icon-anchor="[15, 15]"
-                  :class-name="`manual-charging__pin${chosen?.[0] === station.latitude && chosen?.[1] === station.longitude ? ' manual-charging__pin--selected' : ''}`"
+          <section class="station-picker-popover__main">
+            <div class="form-group">
+              <label for="station-picker-search">{{
+                t('planner.manualCharging.searchLabel')
+              }}</label>
+              <div class="manual-charging__search-row">
+                <input
+                  id="station-picker-search"
+                  v-model="searchQuery"
+                  type="search"
+                  class="form-control"
+                  :placeholder="t('planner.manualCharging.searchPlaceholder')"
+                  @input="onSearchInput"
+                />
+                <button
+                  type="button"
+                  class="btn btn-secondary"
+                  :disabled="searchLoading || searchQuery.trim().length < 2"
+                  @click="searchPlace"
                 >
-                  <span><font-awesome-icon icon="charging-station" /></span>
-                </LIcon>
-              </LMarker>
-              <LMarker v-if="chosen" :lat-lng="chosen">
-                <LIcon
-                  :icon-size="[28, 28]"
-                  :icon-anchor="[14, 14]"
-                  class-name="manual-charging__chosen-pin"
-                >
-                  <span></span>
-                </LIcon>
-              </LMarker>
-            </LMap>
-          </div>
-          <p class="text-muted text-xs">{{ t('planner.manualCharging.mapHint') }}</p>
-
-          <div class="form-group">
-            <label for="station-picker-search">{{ t('planner.manualCharging.searchLabel') }}</label>
-            <div class="manual-charging__search-row">
-              <input
-                id="station-picker-search"
-                v-model="searchQuery"
-                type="search"
-                class="form-control"
-                :placeholder="t('planner.manualCharging.searchPlaceholder')"
-                @input="onSearchInput"
-              />
-              <button
-                type="button"
-                class="btn btn-secondary"
-                :disabled="searchLoading || searchQuery.trim().length < 2"
-                @click="searchPlace"
-              >
-                <font-awesome-icon icon="magnifying-glass" />
-                {{ t('planner.manualCharging.searchAction') }}
-              </button>
+                  <font-awesome-icon icon="magnifying-glass" />
+                  {{ t('planner.manualCharging.searchAction') }}
+                </button>
+              </div>
+              <p v-if="resolvedPlace" class="text-muted text-xs">
+                {{ t('planner.manualCharging.searchNear', { place: resolvedPlace }) }}
+              </p>
+              <p v-else-if="searchError" class="text-danger text-sm">
+                {{ t('planner.manualCharging.searchError') }}
+              </p>
             </div>
-            <p v-if="resolvedPlace" class="text-muted text-xs">
-              {{ t('planner.manualCharging.searchNear', { place: resolvedPlace }) }}
-            </p>
-            <p v-else-if="searchError" class="text-danger text-sm">
-              {{ t('planner.manualCharging.searchError') }}
-            </p>
-          </div>
 
-          <p v-if="stationLoading" class="text-muted text-sm">{{ t('common.loading') }}</p>
-          <p v-else-if="stationError" class="text-danger text-sm">
-            {{ t('planner.manualCharging.stationError') }}
-          </p>
-          <ul v-else-if="filteredStations.length > 0" class="manual-charging__stations">
-            <li v-for="station in filteredStations" :key="station.id">
-              <button
-                type="button"
-                class="manual-charging__station"
-                :class="{
-                  'manual-charging__station--selected':
-                    chosen?.[0] === station.latitude && chosen?.[1] === station.longitude,
-                }"
-                @click="selectStation(station)"
-              >
-                <span class="manual-charging__station-icon">
-                  <font-awesome-icon icon="charging-station" />
-                </span>
-                <span class="manual-charging__station-text">
-                  <span class="manual-charging__station-name">{{ station.title }}</span>
-                  <span class="text-muted text-xs">
-                    {{ station.addressLine ?? station.town ?? '' }}
-                    <template v-if="station.power > 0">
-                      · {{ stationPower(station.power) }}
-                    </template>
-                    <template v-if="station.distance > 0">
-                      · {{ stationDistance(station.distance) }}
-                    </template>
-                  </span>
-                </span>
+            <div class="station-picker-popover__tools">
+              <button type="button" class="btn btn-secondary btn-sm" @click="locateMe">
+                <font-awesome-icon icon="location-dot" />
+                {{ t('planner.manualCharging.useLocation') }}
               </button>
-            </li>
-          </ul>
-          <p v-else-if="stationOptions.length > 0" class="text-muted text-sm">
-            {{ t('planner.manualCharging.noSearchResults') }}
-          </p>
-          <p v-else class="text-muted text-sm">
-            {{ t('planner.manualCharging.noStations') }}
-          </p>
+              <span class="text-muted text-xs">{{ t('planner.manualCharging.mapHint') }}</span>
+            </div>
+
+            <div ref="wrapper" class="manual-charging__map">
+              <LMap :zoom="13" :center="mapCenter" @ready="onMapReady" @click="onMapClick">
+                <LMarker
+                  v-for="station in stationOptions"
+                  :key="station.id"
+                  :lat-lng="[station.latitude, station.longitude]"
+                  :title="station.title"
+                  @click="selectStation(station)"
+                >
+                  <LIcon
+                    :icon-size="[30, 30]"
+                    :icon-anchor="[15, 15]"
+                    :class-name="`manual-charging__pin${chosen?.[0] === station.latitude && chosen?.[1] === station.longitude ? ' manual-charging__pin--selected' : ''}`"
+                  >
+                    <span><font-awesome-icon icon="charging-station" /></span>
+                  </LIcon>
+                </LMarker>
+                <LMarker v-if="chosen" :lat-lng="chosen">
+                  <LIcon
+                    :icon-size="[28, 28]"
+                    :icon-anchor="[14, 14]"
+                    class-name="manual-charging__chosen-pin"
+                  >
+                    <span></span>
+                  </LIcon>
+                </LMarker>
+              </LMap>
+            </div>
+
+            <div class="station-picker-popover__results">
+              <p v-if="stationLoading" class="text-muted text-sm">{{ t('common.loading') }}</p>
+              <p v-else-if="stationError" class="text-danger text-sm">
+                {{ t('planner.manualCharging.stationError') }}
+              </p>
+              <ul v-else-if="filteredStations.length > 0" class="manual-charging__stations">
+                <li v-for="station in filteredStations" :key="station.id">
+                  <button
+                    type="button"
+                    class="manual-charging__station"
+                    :class="{
+                      'manual-charging__station--selected':
+                        chosen?.[0] === station.latitude && chosen?.[1] === station.longitude,
+                    }"
+                    @click="selectStation(station)"
+                  >
+                    <span class="manual-charging__station-icon">
+                      <font-awesome-icon icon="charging-station" />
+                    </span>
+                    <span class="manual-charging__station-text">
+                      <span class="manual-charging__station-name">{{ station.title }}</span>
+                      <span class="text-muted text-xs">
+                        {{ station.addressLine ?? station.town ?? '' }}
+                        <template v-if="station.power > 0">
+                          · {{ stationPower(station.power) }}
+                        </template>
+                        <template v-if="station.distance > 0">
+                          · {{ stationDistance(station.distance) }}
+                        </template>
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              </ul>
+              <p v-else-if="stationOptions.length > 0" class="text-muted text-sm">
+                {{ t('planner.manualCharging.noSearchResults') }}
+              </p>
+              <p v-else class="text-muted text-sm">
+                {{ t('planner.manualCharging.noStations') }}
+              </p>
+            </div>
+          </section>
         </div>
 
         <div class="station-picker-popover__footer">
