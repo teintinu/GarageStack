@@ -35,6 +35,7 @@ import AddIcon from '@/components/AddIcon.vue'
 import ManualChargingModal from '@/components/ManualChargingModal.vue'
 import ChargeLocationsMap from '@/components/ChargeLocationsMap.vue'
 import { chargingPlanApi, type ChargingPlan } from '@/services/chargingPlanApi'
+import { newestFinishedCharges } from '@/utils/chargingPlans'
 import { useConnection } from '@/composables/useConnection'
 
 const { t } = useI18n()
@@ -44,7 +45,7 @@ const vehicleStore = useVehicleStore()
 const errorMessage = useErrorMessage()
 const sessions = ref<ChargeSession[]>([])
 const plans = ref<ChargingPlan[]>([])
-const registeredPlans = computed(() => plans.value.filter((plan) => plan.endedAt !== null))
+const registeredPlans = computed(() => newestFinishedCharges(plans.value))
 const manualChargingOpen = ref(false)
 const manualSaved = ref(false)
 const editingPlan = ref<ChargingPlan | null>(null)

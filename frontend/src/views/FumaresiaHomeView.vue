@@ -29,6 +29,7 @@ import { chargerTypeForPower, defaultTargetSoc, estimateCharging } from '@/utils
 import { formatCurrency } from '@/utils/currency'
 import { formatDate, formatNumber, numberLocale } from '@/utils/format'
 import { priceStats } from '@/utils/priceStats'
+import { newestFinishedCharges } from '@/utils/chargingPlans'
 import { formatDurationMs } from '@/utils/tripRows'
 import { browserTimeZone, localDateKey } from '@/utils/dates'
 import { parseDecimalText } from '@/utils/parseDecimal'
@@ -253,7 +254,7 @@ const chargingEstimate = computed(() =>
     powerKw: effectivePowerKw.value ?? 0.1,
   }),
 )
-const finishedPlans = computed(() => planHistory.value.filter((plan) => plan.endedAt !== null))
+const finishedPlans = computed(() => newestFinishedCharges(planHistory.value))
 const displayedPlans = computed(() => finishedPlans.value.slice(0, 8))
 const totalSpent = computed(() =>
   finishedPlans.value.reduce((sum, plan) => sum + (plan.totalCost ?? 0), 0),
@@ -993,16 +994,6 @@ async function applyPlan() {
           </div>
         </section>
 
-        <StatsChartCard
-          v-if="priceHistogramChart"
-          class="home-price-chart"
-          :title="t('home.priceHistoryTitle')"
-          icon="chart-line"
-          type="bar"
-          :data="priceHistogramChart.data"
-          :options="priceHistogramChart.options"
-          :show-info="false"
-        />
         <div v-if="priceHistoryStats" class="card home-price-stats">
           <div>
             <span>{{ t('home.priceMin') }}</span>
@@ -1020,10 +1011,6 @@ async function applyPlan() {
             {{ t('home.priceHistoryCountValue', { count: priceHistoryStats.count }) }}
           </p>
         </div>
-        <section v-else class="card">
-          <h2>{{ t('home.priceHistoryTitle') }}</h2>
-          <p class="home-note">{{ t('home.priceHistoryEmpty') }}</p>
-        </section>
 
         <section class="card home-forecast">
           <h2>{{ t('home.forecastTitle', { target: planTarget }) }}</h2>
@@ -1101,6 +1088,21 @@ async function applyPlan() {
           </div>
           <p v-if="planApplied" class="home-success">{{ t('home.planApplied') }}</p>
           <p v-if="planError" class="home-error">{{ t('home.planError') }}</p>
+        </section>
+
+        <StatsChartCard
+          v-if="priceHistogramChart"
+          class="home-price-chart"
+          :title="t('home.priceHistoryTitle')"
+          icon="chart-line"
+          type="bar"
+          :data="priceHistogramChart.data"
+          :options="priceHistogramChart.options"
+          :show-info="false"
+        />
+        <section v-else class="card">
+          <h2>{{ t('home.priceHistoryTitle') }}</h2>
+          <p class="home-note">{{ t('home.priceHistoryEmpty') }}</p>
         </section>
 
         <section v-if="finishedPlans.length > 0" class="card">

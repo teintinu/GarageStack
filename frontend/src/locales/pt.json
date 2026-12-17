@@ -1875,7 +1875,7 @@
     "timeEstimate": "Tempo estimado",
     "energyCost": "Energia",
     "totalForecast": "Total previsto",
-    "history": "Histórico de recargas",
+    "history": "Carregamentos recentes",
     "historyEmpty": "Nenhuma recarga registrada ainda.",
     "fastCharge": "rápida",
     "slowCharge": "lenta",

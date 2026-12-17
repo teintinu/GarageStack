@@ -1875,7 +1875,7 @@
     "timeEstimate": "Geschatte tijd",
     "energyCost": "Energie",
     "totalForecast": "Totaal geschat",
-    "history": "Laadgeschiedenis",
+    "history": "Recente laadsessies",
     "historyEmpty": "Nog geen laadsessies vastgelegd.",
     "fastCharge": "snel",
     "slowCharge": "langzaam",

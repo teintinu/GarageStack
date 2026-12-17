@@ -1875,7 +1875,7 @@
     "timeEstimate": "Estimated time",
     "energyCost": "Energy",
     "totalForecast": "Forecast total",
-    "history": "Charging history",
+    "history": "Recent charges",
     "historyEmpty": "No charging sessions recorded yet.",
     "fastCharge": "fast",
     "slowCharge": "slow",
