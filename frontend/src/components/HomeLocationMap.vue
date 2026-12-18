@@ -46,6 +46,21 @@ function onMapReady(map: LeafletMap) {
   bindMapReady(map, (ready) => frameMap(ready))
 }
 
+function directionsUrl(latitude: number, longitude: number): string {
+  const userAgent = navigator.userAgent
+  const isIOS =
+    /iPad|iPhone|iPod/.test(userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  if (isIOS) return `https://maps.apple.com/?daddr=${latitude},${longitude}`
+  if (/Android/i.test(userAgent)) return `geo:${latitude},${longitude}?q=${latitude},${longitude}`
+  return `https://www.google.com/maps/dir/?api=1&destination=${latitude},${longitude}`
+}
+
+function openDirections() {
+  if (!hasLocation.value) return
+  window.location.href = directionsUrl(center.value[0], center.value[1])
+}
+
 watch(
   [center, phone, hasLocation],
   () => {
@@ -86,7 +101,17 @@ onUnmounted(() => {
 <template>
   <section class="card home-map-card">
     <div class="home-map-card__head">
-      <h2>{{ t('home.mapTitle') }}</h2>
+      <h2>
+        <button
+          type="button"
+          class="home-map-card__title"
+          :disabled="!hasLocation"
+          @click="openDirections"
+        >
+          {{ t('home.mapTitle') }}
+          <font-awesome-icon icon="diamond-turn-right" />
+        </button>
+      </h2>
       <span v-if="distanceLabel" class="home-map-card__distance">
         {{ t('home.distanceToPhone', { distance: distanceLabel }) }}
       </span>

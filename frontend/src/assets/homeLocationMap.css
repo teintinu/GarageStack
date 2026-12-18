@@ -20,6 +20,27 @@
   font-size: 0.98rem;
 }
 
+.home-map-card__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.home-map-card__title:hover {
+  color: var(--color-primary);
+}
+
+.home-map-card__title:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
 .home-map-card__distance {
   color: var(--color-text-muted);
   font-size: 0.78rem;
