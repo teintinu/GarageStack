@@ -932,10 +932,9 @@ async function applyPlan() {
       <section v-if="activeTab === 'car'" class="home-tab">
         <div class="card home-summary">
           <div class="home-summary__top">
-            <div class="home-mode-title">
-              <font-awesome-icon :icon="modeIcon" />
-              <h2>{{ modeTitle }}</h2>
-            </div>
+            <span class="home-summary__range">
+              {{ t('home.range') }}: {{ measure('distance', status.electricRangeKm) }}
+            </span>
             <strong class="home-soc">{{ formatPercent(status.evSocPercent, 0) }}</strong>
           </div>
           <div v-if="batteryEnergy" class="home-battery-line">
@@ -958,9 +957,6 @@ async function applyPlan() {
             max="100"
             :aria-label="t('home.soc')"
           />
-          <div class="home-summary__meta">
-            <span>{{ t('home.range') }}: {{ measure('distance', status.electricRangeKm) }}</span>
-          </div>
         </div>
 
         <section v-if="carIssues.length > 0" class="card home-issues">
@@ -988,10 +984,9 @@ async function applyPlan() {
       <section v-else-if="activeTab === 'charge'" class="home-tab">
         <div class="card home-summary">
           <div class="home-summary__top">
-            <div class="home-mode-title">
-              <font-awesome-icon :icon="modeIcon" />
-              <h2>{{ modeTitle }}</h2>
-            </div>
+            <span class="home-summary__range">
+              {{ t('home.range') }}: {{ measure('distance', status.electricRangeKm) }}
+            </span>
             <strong class="home-soc">{{ formatPercent(status.evSocPercent, 0) }}</strong>
           </div>
           <div v-if="batteryEnergy" class="home-battery-line">
