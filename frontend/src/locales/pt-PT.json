@@ -1969,6 +1969,12 @@
     "pendingDetails": "Indicar posto e app",
     "placeAppTitle": "Posto e app",
     "placeAppEmpty": "Quando o carro começar a carregar, o posto e a app detetados aparecem aqui para indicar.",
-    "autoStopAt100Note": "O carregador e o carro param ao atingir 100%."
+    "autoStopAt100Note": "O carregador e o carro param ao atingir 100%.",
+    "mapTitle": "Mapa",
+    "distanceToPhone": "Distância até ao telemóvel: {distance}",
+    "phoneLocationLoading": "A obter a localização do telemóvel...",
+    "phoneLocationUnavailable": "Ative a localização do telemóvel para ver a distância.",
+    "carLocation": "Carro",
+    "phoneLocation": "Telemóvel"
   }
 }

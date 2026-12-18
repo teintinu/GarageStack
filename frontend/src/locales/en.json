@@ -1969,6 +1969,12 @@
     "pendingDetails": "Add station and app",
     "placeAppTitle": "Station and app",
     "placeAppEmpty": "When the car starts charging, the detected station and app appear here for you to fill in.",
-    "autoStopAt100Note": "The charger and the car stop on their own at 100%."
+    "autoStopAt100Note": "The charger and the car stop on their own at 100%.",
+    "mapTitle": "Map",
+    "distanceToPhone": "Distance to phone: {distance}",
+    "phoneLocationLoading": "Getting the phone location...",
+    "phoneLocationUnavailable": "Turn on phone location to see the distance.",
+    "carLocation": "Car",
+    "phoneLocation": "Phone"
   }
 }

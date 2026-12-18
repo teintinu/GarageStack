@@ -1,0 +1,65 @@
+/* The car and phone map on the home page, in the space the status cards leave. */
+
+.home-map-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-height: 15rem;
+}
+
+.home-map-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+}
+
+.home-map-card__head h2 {
+  margin: 0;
+  font-size: 0.98rem;
+}
+
+.home-map-card__distance {
+  color: var(--color-text-muted);
+  font-size: 0.78rem;
+}
+
+.home-map-card__map {
+  flex: 1 1 auto;
+  height: clamp(14rem, 48dvh, 34rem);
+  min-height: 14rem;
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.home-map-card__empty {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 14rem;
+  color: var(--color-text-muted);
+}
+
+.home-map-marker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 0.85rem;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 30%);
+}
+
+.home-map-marker--car {
+  background: #2563eb;
+}
+
+.home-map-marker--phone {
+  background: #16a34a;
+}

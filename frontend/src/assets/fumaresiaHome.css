@@ -27,6 +27,10 @@
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
+  max-height: min(32dvh, 15rem);
+  padding-right: 0.2rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .home-alerts__title {
@@ -621,4 +625,10 @@
   flex-direction: column;
   gap: 0.1rem;
   min-width: 0;
+}
+
+.home-issues {
+  max-height: min(22dvh, 10rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }

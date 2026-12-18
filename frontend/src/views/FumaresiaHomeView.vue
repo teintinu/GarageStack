@@ -11,6 +11,7 @@ import { useRelativeTime } from '@/composables/useRelativeTime'
 import { useReverseGeocode } from '@/composables/useReverseGeocode'
 import { useChartTheme } from '@/composables/useChartTheme'
 import ManualChargingModal from '@/components/ManualChargingModal.vue'
+import HomeLocationMap from '@/components/HomeLocationMap.vue'
 import {
   usePwaAlertNotifications,
   type PwaAlertNotification,
@@ -958,6 +959,8 @@ async function applyPlan() {
             :aria-label="t('home.soc')"
           />
         </div>
+
+        <HomeLocationMap />
 
         <section v-if="carIssues.length > 0" class="card home-issues">
           <h2>{{ t('home.issuesTitle') }}</h2>
