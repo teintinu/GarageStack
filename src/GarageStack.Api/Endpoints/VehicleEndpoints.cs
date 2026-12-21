@@ -7,6 +7,8 @@ using GarageStack.Core.Configuration;
 using GarageStack.Core.Helpers;
 using GarageStack.Core.Interfaces;
 using GarageStack.Core.Models;
+using GarageStack.Data;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
 using Scalar.AspNetCore;
 
@@ -94,6 +96,26 @@ public static class VehicleEndpoints
         .Produces<TelemetrySnapshot>()
         .Produces(StatusCodes.Status204NoContent)
         .WithSummary("Get latest telemetry for a vehicle (204 before the car has reported anything). Doors, their windows and a sunroof the car's configuration codes say it lacks are null. A plug-in car (BEV or PHEV) that does not report its distance since the last charge gets it worked out from the odometer, once a charge has been recorded. A car that reports its rated electric range rather than a live one gets it worked out from the state of charge, with electricRangeEstimated set");
+
+        // The live range card's rolling window: only driving time counts, and the rows are read
+        // straight from telemetry so a locked phone still has the full 15 minutes.
+        vehicleGroup.MapGet("/range/live", async (
+            HttpContext httpContext, AppDbContext db, CancellationToken ct) =>
+        {
+            var vehicle = httpContext.ResolvedVehicle();
+            var now = clock.GetUtcNow().UtcDateTime;
+            var from = now.AddMinutes(-LiveRangeCalculator.WindowMinutes);
+            var rows = await db.TelemetrySnapshots
+                .AsNoTracking()
+                .Where(s => s.VehicleId == vehicle.Id && s.RecordedAt >= from && s.RecordedAt <= now.AddMinutes(1))
+                .OrderBy(s => s.RecordedAt)
+                .Select(s => new LiveRangeSample(
+                    s.RecordedAt, s.Speed, s.HvPower, s.HvSocKwh, s.IsCharging, s.EvSocPercent))
+                .ToListAsync(ct);
+            return Results.Ok(LiveRangeCalculator.Calculate(rows, now));
+        })
+        .Produces<LiveRangeResult>()
+        .WithSummary("Live range estimate from the last 15 minutes of driving: average and instantaneous consumption, moving time and acceleration energy. Moving intervals only, charging excluded");
 
         // A plain hybrid gets none: see ChargeSessionHistory.Applies.
         vehicleGroup.MapGet("/charge-sessions", async (

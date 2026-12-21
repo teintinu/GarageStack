@@ -1975,6 +1975,14 @@
     "phoneLocationLoading": "Telefoonlocatie ophalen...",
     "phoneLocationUnavailable": "Zet de locatie van de telefoon aan om de afstand te zien.",
     "carLocation": "Auto",
-    "phoneLocation": "Telefoon"
+    "phoneLocation": "Telefoon",
+    "instantRange": "Actuele actieradius",
+    "averageRange15": "Gemiddelde actieradius (15 min)",
+    "rangeReserveNote": "Actieradius berekend tot 5% batterijreserve.",
+    "rangeTrend": {
+      "up": "stijgend",
+      "down": "dalend",
+      "flat": "stabiel"
+    }
   }
 }

@@ -1898,6 +1898,48 @@
         ]
       }
     },
+    "/api/vehicles/{vin}/range/live": {
+      "get": {
+        "tags": [
+          "Vehicles"
+        ],
+        "summary": "Live range estimate from the last 15 minutes of driving: average and instantaneous consumption, moving time and acceleration energy. Moving intervals only, charging excluded",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveRangeResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "401": {
+            "description": "Not signed in, or the API token is unknown or revoked."
+          },
+          "429": {
+            "description": "Too many requests from this address; wait a minute and try again."
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "x-badges": [
+          {
+            "name": "Read-only token"
+          }
+        ]
+      }
+    },
     "/api/vehicles/{vin}/charge-sessions": {
       "get": {
         "tags": [
@@ -11078,6 +11120,76 @@
           }
         },
         "description": "Linked tracker identifiers only. No credentials or phone positions."
+      },
+      "LiveRangeResult": {
+        "required": [
+          "available",
+          "movingSeconds",
+          "averageSpeedKmh",
+          "averageConsumptionKwhPer100Km",
+          "instantConsumptionKwhPer100Km",
+          "aggressionKwhPer100Km",
+          "socPercent",
+          "currentSpeedKmh",
+          "sampleCount"
+        ],
+        "type": "object",
+        "properties": {
+          "available": {
+            "type": "boolean"
+          },
+          "movingSeconds": {
+            "type": "number",
+            "format": "double"
+          },
+          "averageSpeedKmh": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "averageConsumptionKwhPer100Km": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "instantConsumptionKwhPer100Km": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "aggressionKwhPer100Km": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "socPercent": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "currentSpeedKmh": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "sampleCount": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "description": "The results of the last 15 minutes of driving. Distances are km, consumption is kWh/100 km."
       },
       "LogEntry": {
         "required": [

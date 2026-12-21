@@ -1975,6 +1975,14 @@
     "phoneLocationLoading": "Obteniendo la ubicación del móvil...",
     "phoneLocationUnavailable": "Activa la ubicación del móvil para ver la distancia.",
     "carLocation": "Coche",
-    "phoneLocation": "Móvil"
+    "phoneLocation": "Móvil",
+    "instantRange": "Autonomía instantánea",
+    "averageRange15": "Autonomía media (15 min)",
+    "rangeReserveNote": "Autonomía calculada hasta un 5% de reserva de batería.",
+    "rangeTrend": {
+      "up": "subiendo",
+      "down": "bajando",
+      "flat": "estable"
+    }
   }
 }

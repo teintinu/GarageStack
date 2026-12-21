@@ -1,0 +1,58 @@
+/* Live range at the top of the Carro and Autonomia tabs while driving. */
+
+.live-range-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.live-range-card__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0.75rem;
+}
+
+.live-range-card__item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.live-range-card__label {
+  color: var(--color-text-muted);
+  font-size: 0.78rem;
+}
+
+.live-range-card__value {
+  font-size: clamp(1.7rem, 6vw, 2.3rem);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.live-range-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+}
+
+.live-range-card__trend--up {
+  color: var(--color-success-text);
+}
+
+.live-range-card__trend--down {
+  color: var(--color-danger-text);
+}
+
+.live-range-card__trend--flat {
+  color: var(--color-text-muted);
+}
+
+.live-range-card__note {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.7rem;
+}

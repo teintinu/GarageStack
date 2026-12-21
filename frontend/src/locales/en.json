@@ -1975,6 +1975,14 @@
     "phoneLocationLoading": "Getting the phone location...",
     "phoneLocationUnavailable": "Turn on phone location to see the distance.",
     "carLocation": "Car",
-    "phoneLocation": "Phone"
+    "phoneLocation": "Phone",
+    "instantRange": "Instant range",
+    "averageRange15": "Average range (15 min)",
+    "rangeReserveNote": "Range calculated down to a 5% battery reserve.",
+    "rangeTrend": {
+      "up": "rising",
+      "down": "falling",
+      "flat": "steady"
+    }
   }
 }

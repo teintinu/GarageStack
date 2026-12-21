@@ -12,6 +12,7 @@ import { useReverseGeocode } from '@/composables/useReverseGeocode'
 import { useChartTheme } from '@/composables/useChartTheme'
 import ManualChargingModal from '@/components/ManualChargingModal.vue'
 import HomeLocationMap from '@/components/HomeLocationMap.vue'
+import LiveRangeCard from '@/components/LiveRangeCard.vue'
 import {
   usePwaAlertNotifications,
   type PwaAlertNotification,
@@ -931,6 +932,13 @@ async function applyPlan() {
     <p v-if="!status" class="home-empty">{{ t('common.loading') }}</p>
     <template v-else>
       <section v-if="activeTab === 'car'" class="home-tab">
+        <LiveRangeCard
+          v-if="mode === 'driving'"
+          :vin="vin"
+          :aux-kw="auxKw"
+          :calibration-factor="calibration.factor"
+          :refresh-key="status?.recordedAt ?? null"
+        />
         <div class="card home-summary">
           <div class="home-summary__top">
             <span class="home-summary__range">
@@ -1227,6 +1235,13 @@ async function applyPlan() {
       </section>
 
       <section v-else-if="activeTab === 'range'" class="home-tab">
+        <LiveRangeCard
+          v-if="mode === 'driving'"
+          :vin="vin"
+          :aux-kw="auxKw"
+          :calibration-factor="calibration.factor"
+          :refresh-key="status?.recordedAt ?? null"
+        />
         <section class="card">
           <h2>{{ t('home.rangeTitle') }}</h2>
           <div class="home-grid home-grid--2">
