@@ -1,6 +1,6 @@
 import { request, send } from '@/services/apiCore'
 
-export type SafetyAlertKind = 'heating' | 'unlocked' | 'low-beam'
+export type SafetyAlertKind = 'heating' | 'unlocked'
 
 /** An open safety alert from the server-side monitor, same one the iPhone app reads. */
 export interface SafetyAlert {

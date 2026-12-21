@@ -75,7 +75,6 @@ internal sealed class SafetyMonitor(
             {
                 case SafetyAlertKind.Heating: state.HeatingSuppressed = true; break;
                 case SafetyAlertKind.Unlocked: state.LockSuppressed = true; break;
-                case SafetyAlertKind.LowBeam: state.LowBeamSuppressed = true; break;
             }
             return true;
         }
@@ -102,14 +101,12 @@ internal sealed class SafetyMonitor(
                     || (snapshot.HeatedSeatFrontRight ?? 0) > 0
                     || snapshot.SteeringWheelHeating == true);
             var unlocked = parked && snapshot.IsLocked == false;
-            var lowBeam = driving && snapshot.LightsDippedBeam == false;
 
             lock (_gate)
             {
                 var state = StateFor(vehicle.Id);
                 UpdateHeating(state, heating, now, dueCommands, vehicle);
                 UpdateLock(state, unlocked, now);
-                UpdateLowBeam(state, lowBeam, now);
             }
 
             await EvaluateChargingPlanAsync(db, vehicle, snapshot, now, dueCommands, ct);
@@ -215,27 +212,6 @@ internal sealed class SafetyMonitor(
         }
     }
 
-    private static void UpdateLowBeam(VehicleState state, bool condition, DateTime now)
-    {
-        if (!condition)
-        {
-            state.LowBeamSuppressed = false;
-            state.Alerts.RemoveAll(a => a.Kind == SafetyAlertKind.LowBeam);
-            return;
-        }
-        if (state.LowBeamSuppressed || state.Alerts.Any(a => a.Kind == SafetyAlertKind.LowBeam)) return;
-        state.Alerts.Add(new SafetyAlert
-        {
-            Kind = SafetyAlertKind.LowBeam,
-            Title = "Farol baixo apagado",
-            Message = "Dirija com o farol baixo ligado para evitar multa.",
-            CreatedAt = now,
-            DeadlineAt = null,
-            Commands = [],
-            AutoAction = false,
-        });
-    }
-
     private async Task EvaluateChargingPlanAsync(
         AppDbContext db, Vehicle vehicle, TelemetrySnapshot snapshot, DateTime now,
         List<(Vehicle Vehicle, List<(string Command, string Value)> Commands, string Reason)> dueCommands,
@@ -316,7 +292,6 @@ internal sealed class SafetyMonitor(
         public List<SafetyAlert> Alerts { get; } = [];
         public bool HeatingSuppressed { get; set; }
         public bool LockSuppressed { get; set; }
-        public bool LowBeamSuppressed { get; set; }
     }
 
     private sealed class SafetyAlert
@@ -335,7 +310,7 @@ internal sealed class SafetyMonitor(
             {
                 SafetyAlertKind.Heating => "heating",
                 SafetyAlertKind.Unlocked => "unlocked",
-                _ => "low-beam",
+                _ => "unlocked",
             },
             Title, Message, AutoAction, CreatedAt,
             DeadlineAt,
@@ -347,7 +322,6 @@ internal enum SafetyAlertKind
 {
     Heating,
     Unlocked,
-    LowBeam,
 }
 
 internal sealed record SafetyAlertDto(

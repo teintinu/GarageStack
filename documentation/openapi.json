@@ -6132,7 +6132,7 @@
         "tags": [
           "Safety"
         ],
-        "summary": "List open safety alerts for the iPhone app (heating, unlocked while parked, dipped beam off while driving)",
+        "summary": "List open safety alerts for the iPhone app (heating, unlocked while parked)",
         "responses": {
           "200": {
             "description": "OK",
@@ -15092,7 +15092,7 @@
     },
     {
       "name": "Safety",
-      "description": "Server-side safety alerts for the iPhone app: heated seat or steering wheel in a hot cabin, unlocked while parked, and dipped beam off while driving. A pending action can be cancelled before its 30 second deadline."
+      "description": "Server-side safety alerts for the iPhone app: heated seat or steering wheel in a hot cabin, and unlocked while parked. A pending action can be cancelled before its 30 second deadline."
     },
     {
       "name": "Settings",

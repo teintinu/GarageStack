@@ -15,7 +15,7 @@ internal static class SafetyEndpoints
         group.MapGet("/", (HttpContext httpContext, SafetyMonitor monitor) =>
             Results.Ok(monitor.Alerts(httpContext.ResolvedVehicle().Id)))
             .Produces<SafetyAlertDto[]>()
-            .WithSummary("List open safety alerts for the iPhone app (heating, unlocked while parked, dipped beam off while driving)");
+            .WithSummary("List open safety alerts for the iPhone app (heating, unlocked while parked)");
 
         group.MapPost("/{alertId}/cancel", (HttpContext httpContext, string alertId, SafetyMonitor monitor) =>
             monitor.Cancel(httpContext.ResolvedVehicle().Id, alertId)
