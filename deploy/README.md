@@ -59,3 +59,24 @@ Depois de mudar o frontend/PWA:
 O script usa o token de dispositivo e a API pública. Itens já existentes pelo nome são ignorados.
 Ele grava a data e o odômetro atuais como último serviço; ajuste a última revisão real no
 GarageStack quando tiver os dados da concessionária.
+
+## Deploy automatizado
+
+Para reunir build, importacao das duas imagens, aplicacao do manifesto e verificacao em um so
+comando, use:
+
+```bash
+./deploy/agent-deploy.sh
+```
+
+O script roda os testes por padrao e os pulos disponiveis sao:
+
+```bash
+./deploy/agent-deploy.sh --skip-tests
+./deploy/agent-deploy.sh --api-only
+./deploy/agent-deploy.sh --frontend-only
+```
+
+Ele salva as imagens em `.llm-tmp`, importa nos dois nos com novas tentativas e confere o digest
+antes de continuar, executa `deploy-k8s.sh` e espera a pagina e `/ready` responderem 200. O script
+nao executa git; commit e push continuam sendo uma decisao separada.
