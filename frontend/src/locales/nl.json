@@ -1500,7 +1500,9 @@
       "nearbyPlaces": "Plaatsen in de buurt",
       "nearbyPlacesEmpty": "Geen plaatsen in de buurt gevonden.",
       "nearbyPlacesError": "Kan plaatsen in de buurt niet laden.",
-      "searchResults": "Gevonden plaatsen"
+      "searchResults": "Gevonden plaatsen",
+      "manualPlaceHint": "Je kunt een nieuwe plek typen. Tik op de kaart om de positie te markeren.",
+      "useSearchAsName": "Gebruik “{name}” als naam van de plek"
     }
   },
   "climateSchedules": {

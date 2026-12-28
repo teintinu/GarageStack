@@ -1500,7 +1500,9 @@
       "nearbyPlaces": "Lugares cercanos",
       "nearbyPlacesEmpty": "No se encontraron lugares cercanos.",
       "nearbyPlacesError": "No se pudieron cargar los lugares cercanos.",
-      "searchResults": "Lugares encontrados"
+      "searchResults": "Lugares encontrados",
+      "manualPlaceHint": "Puedes escribir un lugar nuevo. Toca en el mapa para marcar la posición.",
+      "useSearchAsName": "Usar “{name}” como nombre del lugar"
     }
   },
   "climateSchedules": {

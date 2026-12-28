@@ -11,7 +11,6 @@ import { useUiSettingsStore } from '@/stores/settingsUi'
 import { useErrorMessage } from '@/composables/useErrorMessage'
 import { localDateKey } from '@/utils/dates'
 import { parseDecimalText } from '@/utils/parseDecimal'
-import { distanceKm } from '@/utils/geo'
 import { currencySymbol } from '@/utils/currency'
 import { formatNumber } from '@/utils/format'
 import {
@@ -121,24 +120,6 @@ async function detectPlaceAndApp(plan: ChargingPlan) {
       }
     } catch {
       // The nearby place search below is the fallback.
-    }
-  }
-
-  if (!locationName.value.trim()) {
-    try {
-      const places = await mapApi.nearbyPlaces(latitude, longitude, 1)
-      let nearestPlace: { name: string; distance: number } | null = null
-      for (const place of places) {
-        const distance = distanceKm([latitude, longitude], [place.latitude, place.longitude])
-        if (distance <= 0.25 && (!nearestPlace || distance < nearestPlace.distance)) {
-          nearestPlace = { name: place.name, distance }
-        }
-      }
-      if (nearestPlace && props.open && props.plan?.id === plan.id && !locationName.value.trim()) {
-        locationName.value = nearestPlace.name
-      }
-    } catch {
-      // Nothing else to suggest; the name field stays empty for the user.
     }
   }
 
@@ -378,8 +359,21 @@ async function submit() {
             type="text"
             inputmode="decimal"
             class="form-control"
+            :readonly="editing"
             required
             @input="onEnergyInput"
+          />
+        </div>
+        <div class="form-group">
+          <label for="manual-charging-app-energy">{{
+            t('planner.manualCharging.appEnergy')
+          }}</label>
+          <input
+            id="manual-charging-app-energy"
+            v-model="appEnergyText"
+            type="text"
+            inputmode="decimal"
+            class="form-control"
           />
         </div>
         <div class="form-group">
@@ -412,17 +406,6 @@ async function submit() {
       <p v-if="!pendingActive" class="text-muted text-xs">
         {{ t('planner.manualCharging.freeChargeHint') }}
       </p>
-
-      <div v-if="!pendingActive" class="form-group">
-        <label for="manual-charging-app-energy">{{ t('planner.manualCharging.appEnergy') }}</label>
-        <input
-          id="manual-charging-app-energy"
-          v-model="appEnergyText"
-          type="text"
-          inputmode="decimal"
-          class="form-control"
-        />
-      </div>
 
       <div v-if="!isPrivate" class="form-group manual-charging__app">
         <label for="manual-charging-app">{{ t('planner.manualCharging.appLabel') }}</label>

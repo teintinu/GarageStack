@@ -203,6 +203,13 @@ function selectSearchResult(place: MapSearchResult) {
   void loadNearbyPlaces(place.latitude, place.longitude, 2)
 }
 
+function useSearchQueryAsName() {
+  const query = searchQuery.value.trim()
+  if (!query) return
+  name.value = query
+  searchError.value = false
+}
+
 watch(
   () => props.open,
   (open) => {
@@ -397,6 +404,7 @@ function confirm() {
                 :placeholder="t('planner.manualCharging.locationPlaceholder')"
                 @input="onNameInput"
               />
+              <p class="text-muted text-xs">{{ t('planner.manualCharging.manualPlaceHint') }}</p>
               <div v-if="recentLocations.length > 0" class="manual-charging__recent">
                 <span class="text-xs text-muted">
                   {{ t('planner.manualCharging.recentLocations') }}
@@ -495,6 +503,14 @@ function confirm() {
               <p v-else-if="searchError" class="text-danger text-sm">
                 {{ t('planner.manualCharging.searchError') }}
               </p>
+              <button
+                v-if="searchError && searchQuery.trim().length >= 2"
+                type="button"
+                class="btn btn-secondary btn-sm"
+                @click="useSearchQueryAsName"
+              >
+                {{ t('planner.manualCharging.useSearchAsName', { name: searchQuery.trim() }) }}
+              </button>
             </div>
 
             <div class="station-picker-popover__tools">

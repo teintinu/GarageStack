@@ -2,7 +2,7 @@
 
 .manual-charging__numbers {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.75rem;
 }
 
@@ -81,10 +81,6 @@
 @media (width <= 480px) {
   .manual-charging__numbers {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .manual-charging__numbers .form-group:last-child {
-    grid-column: 1 / -1;
   }
 }
 
@@ -391,4 +387,9 @@
   flex-direction: column;
   gap: 0.25rem;
   margin-bottom: 0.4rem;
+}
+
+.manual-charging__numbers input[readonly] {
+  background: var(--color-surface-2);
+  color: var(--color-text-muted);
 }
