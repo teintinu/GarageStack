@@ -21,6 +21,9 @@ public static class MapEndpoints
     private static IResult InvalidPoiType() =>
         ApiProblems.BadRequest("map.unknownPoiType", $"type must be one of '{string.Join("', '", PoiTypePolicy.AllOverpassTypes)}'");
 
+    private static string? FirstTag(Dictionary<string, string> tags, params string[] keys) =>
+        keys.Select(key => tags.GetValueOrDefault(key)).FirstOrDefault(value => !string.IsNullOrWhiteSpace(value));
+
     public static IEndpointRouteBuilder MapMapEndpoints(this IEndpointRouteBuilder app)
     {
         var group = app.MapGroup("/api/map")
@@ -45,6 +48,52 @@ public static class MapEndpoints
         .Produces<ChargingStationDto[]>()
         .ProducesProblem(StatusCodes.Status400BadRequest)
         .WithSummary("Get nearby EV charging stations from Open Charge Map");
+
+        group.MapGet("/nearby-places", async (
+            double lat,
+            double lng,
+            double radiusKm,
+            OverpassApiClient overpass,
+            CancellationToken ct) =>
+        {
+            var error = ValidateLatLng(lat, lng)
+                ?? (!double.IsFinite(radiusKm) || radiusKm is < 1 or > 10
+                    ? ApiProblems.BadRequest("map.radiusOutOfRange", "radiusKm must be between 1 and 10")
+                    : null);
+            if (error is not null) return error;
+
+            var places = await overpass.FetchNearbyPlacesAsync(lat, lng, radiusKm, ct);
+            if (places is null) return Results.Ok(Array.Empty<NearbyPlaceDto>());
+
+            var answers = places
+                .Select(place =>
+                {
+                    var tags = SafeJson.TryDeserialize<Dictionary<string, string>>(place.MetaJson)
+                        ?? [];
+                    var category = FirstTag(tags, "amenity", "shop", "tourism", "leisure", "office", "healthcare", "historic");
+                    var street = string.Join(" ", new[]
+                    {
+                        tags.GetValueOrDefault("addr:street"),
+                        tags.GetValueOrDefault("addr:housenumber"),
+                    }.Where(part => !string.IsNullOrWhiteSpace(part)));
+                    var locality = tags.GetValueOrDefault("addr:suburb")
+                        ?? tags.GetValueOrDefault("addr:city");
+                    var address = string.Join(", ", new[] { street, locality }
+                        .Where(part => !string.IsNullOrWhiteSpace(part)));
+                    return new NearbyPlaceDto(
+                        place.ExternalId,
+                        place.Name!.Trim(),
+                        category,
+                        string.IsNullOrWhiteSpace(address) ? null : address,
+                        place.Latitude,
+                        place.Longitude);
+                })
+                .ToList();
+            return Results.Ok(answers);
+        })
+        .Produces<NearbyPlaceDto[]>()
+        .ProducesProblem(StatusCodes.Status400BadRequest)
+        .WithSummary("Find named non-charging POIs (shops, hotels, restaurants, parks and other places) around a point, for charging records whose place is not a charging station");
 
         group.MapGet("/search", async (
             string query,
@@ -206,3 +255,11 @@ public sealed record ReverseGeocodeRequest(
 /// it first: the snapped line gains nothing from fixes closer together than the screen can show.
 /// </param>
 public sealed record MapMatchRequest(IReadOnlyList<GeoPoint>? Points);
+
+public sealed record NearbyPlaceDto(
+    string Id,
+    string Name,
+    string? Category,
+    string? Address,
+    double Latitude,
+    double Longitude);

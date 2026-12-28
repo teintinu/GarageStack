@@ -6,6 +6,12 @@ describe('priceStats', () => {
     expect(priceStats([])).toBeNull()
   })
 
+  it('ignores free charges (zero) in the averages', () => {
+    const stats = priceStats([0, 1, 2, 3])
+    expect(stats).toMatchObject({ min: 1, median: 2, max: 3, count: 3 })
+    expect(priceStats([0, 0])).toBeNull()
+  })
+
   it('computes min, median and max for uneven and even counts', () => {
     expect(priceStats([1.2, 1.5, 1.8])).toMatchObject({
       min: 1.2,

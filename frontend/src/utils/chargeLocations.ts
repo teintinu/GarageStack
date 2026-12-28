@@ -15,7 +15,7 @@ export interface ChargeLocation {
 export type ChargeLocationPlan = Pick<
   ChargingPlan,
   'locationName' | 'latitude' | 'longitude' | 'totalCost' | 'energyKwh'
->
+> & { gpsLatitude?: number | null; gpsLongitude?: number | null }
 
 function median(values: readonly number[]): number {
   const sorted = [...values].sort((a, b) => a - b)
@@ -42,8 +42,8 @@ export function chargeLocations(plans: readonly ChargeLocationPlan[]): ChargeLoc
   >()
 
   for (const plan of plans) {
-    const latitude = plan.latitude
-    const longitude = plan.longitude
+    const latitude = plan.gpsLatitude ?? plan.latitude
+    const longitude = plan.gpsLongitude ?? plan.longitude
     if (latitude === null || longitude === null) continue
     if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) continue
     const name = plan.locationName?.trim() ?? ''
@@ -62,7 +62,7 @@ export function chargeLocations(plans: readonly ChargeLocationPlan[]): ChargeLoc
     group.longitude += longitude
     group.count += 1
     const energy = plan.energyKwh ?? 0
-    if (plan.totalCost !== null && energy > 0.001) {
+    if (plan.totalCost !== null && plan.totalCost > 0 && energy > 0.001) {
       group.cost += plan.totalCost
       group.energy += energy
     }

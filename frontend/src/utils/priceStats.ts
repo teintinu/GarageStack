@@ -14,7 +14,7 @@ export interface PriceStats {
 
 /** Minimum, median, maximum and a histogram of effective prices per kWh. */
 export function priceStats(prices: readonly number[], maxBuckets = 6): PriceStats | null {
-  const values = prices.filter((price) => Number.isFinite(price)).sort((a, b) => a - b)
+  const values = prices.filter((price) => Number.isFinite(price) && price > 0).sort((a, b) => a - b)
   if (values.length === 0) return null
   const min = values[0]!
   const max = values[values.length - 1]!

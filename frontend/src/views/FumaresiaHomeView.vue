@@ -273,7 +273,7 @@ const averageCostPerKwh = computed(() => {
   let energy = 0
   let cost = 0
   for (const plan of finishedPlans.value) {
-    if (plan.totalCost === null || (plan.energyKwh ?? 0) <= 0.001) continue
+    if (plan.totalCost === null || plan.totalCost <= 0 || (plan.energyKwh ?? 0) <= 0.001) continue
     energy += plan.energyKwh ?? 0
     cost += plan.totalCost
   }
@@ -283,9 +283,9 @@ const priceHistoryStats = computed(() => {
   const prices: number[] = []
   for (const plan of finishedPlans.value) {
     const energy = plan.energyKwh ?? 0
-    if (plan.totalCost === null || energy <= 0.001) continue
+    if (plan.totalCost === null || plan.totalCost <= 0 || energy <= 0.001) continue
     const price = plan.totalCost / energy
-    if (Number.isFinite(price) && price >= 0) prices.push(price)
+    if (Number.isFinite(price) && price > 0) prices.push(price)
   }
   return priceStats(prices)
 })
@@ -599,12 +599,23 @@ onUnmounted(() => {
 
 watch(
   () =>
-    finishedPlans.value.map((plan) => `${plan.id}:${plan.latitude}:${plan.longitude}:${plan.city}`),
+    finishedPlans.value.map(
+      (plan) =>
+        `${plan.id}:${plan.gpsLatitude ?? plan.latitude}:${plan.gpsLongitude ?? plan.longitude}:${plan.city}`,
+    ),
   () => {
     requestPlaces(
       finishedPlans.value
-        .filter((plan) => !plan.city && plan.latitude !== null && plan.longitude !== null)
-        .map((plan) => ({ lat: plan.latitude!, lng: plan.longitude! })),
+        .filter(
+          (plan) =>
+            !plan.city &&
+            (plan.gpsLatitude ?? plan.latitude) !== null &&
+            (plan.gpsLongitude ?? plan.longitude) !== null,
+        )
+        .map((plan) => ({
+          lat: (plan.gpsLatitude ?? plan.latitude)!,
+          lng: (plan.gpsLongitude ?? plan.longitude)!,
+        })),
       'city',
     )
   },
@@ -696,15 +707,19 @@ function formatPlanDate(plan: ChargingPlan): string {
 
 function planLocation(plan: ChargingPlan): string | null {
   if (plan.locationName) return plan.locationName
-  if (plan.latitude !== null && plan.longitude !== null)
-    return `${plan.latitude.toFixed(5)}, ${plan.longitude.toFixed(5)}`
+  const latitude = plan.gpsLatitude ?? plan.latitude
+  const longitude = plan.gpsLongitude ?? plan.longitude
+  if (latitude !== null && longitude !== null)
+    return `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`
   return null
 }
 
 function planCity(plan: ChargingPlan): string | null {
   if (plan.city) return plan.city
-  if (plan.latitude === null || plan.longitude === null) return null
-  return placeFor(plan.latitude, plan.longitude, 'city')?.city ?? null
+  const latitude = plan.gpsLatitude ?? plan.latitude
+  const longitude = plan.gpsLongitude ?? plan.longitude
+  if (latitude === null || longitude === null) return null
+  return placeFor(latitude, longitude, 'city')?.city ?? null
 }
 
 function measure(quantity: Quantity, value: number | null): string {

@@ -32,11 +32,13 @@ export interface ChargingPlan {
   idleGraceMinutes: number
   finalSocPercent: number | null
   energyKwh: number | null
+  appEnergyKwh: number | null
   totalCost: number | null
   targetReached: boolean
   stopReason: string | null
   isManual: boolean
   isPending: boolean
+  isPrivate: boolean
   locationName: string | null
   city: string | null
   appName: string | null
@@ -51,6 +53,7 @@ export interface PendingChargingDetailsRequest {
   latitude?: number | null
   longitude?: number | null
   appName?: string | null
+  isPrivate?: boolean | null
 }
 
 export interface ManualChargingRequest {
@@ -61,6 +64,8 @@ export interface ManualChargingRequest {
   latitude?: number | null
   longitude?: number | null
   appName?: string | null
+  appEnergyKwh?: number | null
+  isPrivate?: boolean | null
 }
 
 export const chargingPlanApi = {

@@ -32,11 +32,13 @@ export function nearestChargingLocation(
   let best: { name: string; latitude: number; longitude: number } | null = null
   let bestKm = Number.POSITIVE_INFINITY
   for (const plan of plans) {
-    if (plan.id === excludeId || plan.isPending) continue
-    if (!plan.locationName?.trim() || plan.latitude === null || plan.longitude === null) continue
-    const km = distanceKm(from, [plan.latitude, plan.longitude])
+    if (plan.id === excludeId || plan.isPending || plan.isPrivate) continue
+    const latitude = plan.gpsLatitude ?? plan.latitude
+    const longitude = plan.gpsLongitude ?? plan.longitude
+    if (!plan.locationName?.trim() || latitude === null || longitude === null) continue
+    const km = distanceKm(from, [latitude, longitude])
     if (km < bestKm) {
-      best = { name: plan.locationName.trim(), latitude: plan.latitude, longitude: plan.longitude }
+      best = { name: plan.locationName.trim(), latitude, longitude }
       bestKm = km
     }
   }
@@ -53,12 +55,16 @@ export function lastAppAtPlace(
 ): string | null {
   const wanted = name.trim().toLowerCase()
   const candidates = plans
-    .filter((plan) => plan.id !== excludeId && !plan.isPending && plan.appName?.trim())
+    .filter(
+      (plan) => plan.id !== excludeId && !plan.isPending && !plan.isPrivate && plan.appName?.trim(),
+    )
     .filter((plan) => {
       if (wanted && plan.locationName?.trim().toLowerCase() === wanted) return true
       if (latitude === null || longitude === null) return false
-      if (plan.latitude === null || plan.longitude === null) return false
-      return distanceKm([latitude, longitude], [plan.latitude, plan.longitude]) <= 0.3
+      const otherLatitude = plan.gpsLatitude ?? plan.latitude
+      const otherLongitude = plan.gpsLongitude ?? plan.longitude
+      if (otherLatitude === null || otherLongitude === null) return false
+      return distanceKm([latitude, longitude], [otherLatitude, otherLongitude]) <= 0.3
     })
     .sort((a, b) => {
       const aTime = Date.parse(a.endedAt ?? a.startedAt)

@@ -86,6 +86,58 @@ public sealed class OverpassApiClient(
     /// backoff window or the gate is held by the Worker, so the caller serves whatever is
     /// already cached. Callers must skip UpsertTileAsync on null so the tile is not cached as empty.
     /// </summary>
+    /// <summary>
+    /// Named POIs of common map categories around a point, for choosing a place that has no
+    /// charging station: hotels, shops, restaurants, parks and the like. Not cached as a tile
+    /// because the set is only used while someone fills in a charge.
+    /// </summary>
+    public async Task<IReadOnlyList<PoiItem>?> FetchNearbyPlacesAsync(
+        double lat, double lng, double radiusKm, CancellationToken ct = default)
+    {
+        var radius = Math.Clamp(radiusKm, 0.5, 5);
+        var metres = FormattableString.Invariant($"{radius * 1000:0}");
+        var point = FormattableString.Invariant($"{lat:0.######},{lng:0.######}");
+        var query = "[out:json][timeout:30];(" +
+            $"nwr[\"name\"][\"amenity\"](around:{metres},{point});" +
+            $"nwr[\"name\"][\"shop\"](around:{metres},{point});" +
+            $"nwr[\"name\"][\"tourism\"](around:{metres},{point});" +
+            $"nwr[\"name\"][\"leisure\"](around:{metres},{point});" +
+            $"nwr[\"name\"][\"office\"](around:{metres},{point});" +
+            $"nwr[\"name\"][\"healthcare\"](around:{metres},{point});" +
+            $"nwr[\"name\"][\"historic\"](around:{metres},{point});" +
+            ");out center 80;";
+
+        using var entry = await _gate.TryEnterAsync(ForegroundGateTimeout, failWhenBackingOff: true, ct);
+        if (!entry.Entered)
+        {
+            logger.LogDebug("Overpass refused ({Refusal}) for nearby places ({Lat},{Lng}), serving nothing",
+                entry.Refusal, lat, lng);
+            return null;
+        }
+
+        var client = httpClientFactory.CreateClient(HttpClientName);
+        using var content = new FormUrlEncodedContent([new KeyValuePair<string, string>("data", query)]);
+        using var answer = await _gate.SendAsync(
+            token => client.PostAsync(options.BaseUrl, content, token),
+            ForegroundMinInterval,
+            honourBackoff: false,
+            ForegroundRetryAfter429,
+            ct);
+        if (answer.Backoff is not null)
+        {
+            logger.LogDebug("Overpass {Status} for nearby places ({Lat},{Lng}), backing off",
+                (int)answer.Response.StatusCode, lat, lng);
+            return null;
+        }
+        var response = answer.Response;
+        response.EnsureSuccessStatusCode();
+        var result = await UpstreamJson.ReadAsync<OverpassResponse>(response, MaxResponseBytes, ct);
+        return result?.Elements
+            .Select(e => MapElement(e, "place"))
+            .Where(p => !string.IsNullOrWhiteSpace(p.Name))
+            .ToList() ?? [];
+    }
+
     public Task<IReadOnlyList<PoiItem>?> FetchAsync(string poiType, int cellLat, int cellLng, CancellationToken ct = default)
         => FetchTileAsync(poiType, cellLat, cellLng, foreground: true, ct);
 

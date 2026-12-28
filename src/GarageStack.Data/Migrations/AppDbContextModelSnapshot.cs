@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261217205116_AddPendingCharging";
+    public override string LastMigrationId => "20261227093107_AddChargingPlanPrivate";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -229,6 +229,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<double>("ActivationFee")
                     .HasColumnType("double precision");
 
+                b.Property<double?>("AppEnergyKwh")
+                    .HasColumnType("double precision");
+
                 b.Property<string>("AppName")
                     .HasMaxLength(100)
                     .HasColumnType("character varying(100)");
@@ -273,6 +276,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("boolean");
 
                 b.Property<bool>("IsPending")
+                    .HasColumnType("boolean");
+
+                b.Property<bool>("IsPrivate")
                     .HasColumnType("boolean");
 
                 b.Property<double?>("Latitude")

@@ -103,7 +103,9 @@
     "completePending": "Concluir registro",
     "gpsCaptured": "GPS {coords}",
     "pendingInProgress": "Em andamento",
-    "pendingDetails": "Informar posto e app"
+    "pendingDetails": "Informar posto e app",
+    "privatePlace": "Particular",
+    "appEnergy": "App: {energy} kWh"
   },
   "dashboard": {
     "title": "Painel",
@@ -1452,7 +1454,7 @@
       "title": "Registrar abastecimento",
       "subtitle": "Registre uma recarga que já aconteceu. Ela entra no mesmo histórico das recargas e no cálculo do custo por 100 km.",
       "date": "Data",
-      "energy": "Energia (kWh)",
+      "energy": "Energia pelo carro (kWh)",
       "cost": "Custo total ({currency})",
       "location": "Eletroposto ou local",
       "locationPlaceholder": "Nome do eletroposto ou local",
@@ -1488,7 +1490,17 @@
       "pendingActiveTitle": "Informar posto e app",
       "pendingActiveSubtitle": "A recarga ainda está em andamento. Confira o posto e o app detectados; a energia e o custo serão calculados quando ela terminar.",
       "pendingActiveHint": "A recarga ainda está em andamento. Aqui você informa o posto e o app; a energia e o custo ficam para depois.",
-      "pendingActiveSubmit": "Salvar posto e app"
+      "pendingActiveSubmit": "Salvar posto e app",
+      "freeCharge": "Abastecimento gratuito",
+      "appEnergy": "Energia informada pelo app do eletroposto (kWh)",
+      "appEnergyInvalid": "A energia informada pelo app não pode ser negativa.",
+      "privatePlace": "Local particular",
+      "privateName": "Nome do local particular",
+      "privateNamePlaceholder": "Ex.: casa, hotel, condomínio",
+      "privateHint": "Este local não será buscado nem associado a APIs de lugares.",
+      "nearbyPlaces": "Lugares próximos",
+      "nearbyPlacesEmpty": "Nenhum lugar próximo encontrado.",
+      "nearbyPlacesError": "Não foi possível buscar lugares próximos."
     }
   },
   "climateSchedules": {

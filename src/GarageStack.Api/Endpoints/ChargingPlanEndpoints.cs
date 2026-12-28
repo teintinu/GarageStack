@@ -107,13 +107,15 @@ internal static class ChargingPlanEndpoints
                 IdlePricePerMinute = 0,
                 IdleGraceMinutes = 0,
                 EnergyKwh = req.EnergyKwh,
+                AppEnergyKwh = req.AppEnergyKwh,
                 TotalCost = req.TotalCost,
                 IsManual = true,
+                IsPrivate = req.IsPrivate ?? false,
                 LocationName = string.IsNullOrWhiteSpace(req.LocationName) ? null : req.LocationName.Trim(),
                 AppName = appName,
                 Latitude = req.Latitude,
                 Longitude = req.Longitude,
-                City = await ResolveCityAsync(geocoder, req.Latitude, req.Longitude, ct),
+                City = req.IsPrivate == true ? null : await ResolveCityAsync(geocoder, req.Latitude, req.Longitude, ct),
                 StopReason = "manual",
                 UpdatedAt = now,
             };
@@ -145,14 +147,16 @@ internal static class ChargingPlanEndpoints
                 // Completing an auto-captured charge keeps its charging times and GPS; only the
                 // details the user can fill in come from the form.
                 plan.EnergyKwh = req.EnergyKwh;
+                plan.AppEnergyKwh = req.AppEnergyKwh;
                 plan.TotalCost = req.TotalCost;
                 plan.PricePerKwh = req.TotalCost / req.EnergyKwh;
                 plan.ActivationFee = 0;
                 plan.LocationName = string.IsNullOrWhiteSpace(req.LocationName) ? null : req.LocationName.Trim();
+                plan.IsPrivate = req.IsPrivate ?? plan.IsPrivate;
                 plan.AppName = appName;
                 plan.Latitude = req.Latitude;
                 plan.Longitude = req.Longitude;
-                plan.City = await ResolveCityAsync(geocoder, req.Latitude, req.Longitude, ct);
+                plan.City = plan.IsPrivate ? null : await ResolveCityAsync(geocoder, req.Latitude, req.Longitude, ct);
                 plan.IsPending = false;
                 plan.UpdatedAt = now;
             }
@@ -161,13 +165,15 @@ internal static class ChargingPlanEndpoints
                 plan.StartedAt = performedAt;
                 plan.EndedAt = performedAt;
                 plan.EnergyKwh = req.EnergyKwh;
+                plan.AppEnergyKwh = req.AppEnergyKwh;
                 plan.TotalCost = req.TotalCost;
                 plan.PricePerKwh = req.TotalCost / req.EnergyKwh;
                 plan.LocationName = string.IsNullOrWhiteSpace(req.LocationName) ? null : req.LocationName.Trim();
+                plan.IsPrivate = req.IsPrivate ?? plan.IsPrivate;
                 plan.AppName = appName;
                 plan.Latitude = req.Latitude;
                 plan.Longitude = req.Longitude;
-                plan.City = await ResolveCityAsync(geocoder, req.Latitude, req.Longitude, ct);
+                plan.City = plan.IsPrivate ? null : await ResolveCityAsync(geocoder, req.Latitude, req.Longitude, ct);
                 plan.UpdatedAt = now;
             }
             await db.SaveChangesAsync(ct);
@@ -193,10 +199,11 @@ internal static class ChargingPlanEndpoints
             var now = clock.GetUtcNow().UtcDateTime;
             var appName = await ResolveChargingAppAsync(db, vehicle.Id, req.AppName, now, ct);
             plan.LocationName = string.IsNullOrWhiteSpace(req.LocationName) ? null : req.LocationName.Trim();
+            plan.IsPrivate = req.IsPrivate ?? plan.IsPrivate;
             plan.AppName = appName;
             plan.Latitude = req.Latitude;
             plan.Longitude = req.Longitude;
-            plan.City = await ResolveCityAsync(geocoder, req.Latitude, req.Longitude, ct);
+            plan.City = plan.IsPrivate ? null : await ResolveCityAsync(geocoder, req.Latitude, req.Longitude, ct);
             plan.UpdatedAt = now;
             await db.SaveChangesAsync(ct);
             await ApplyAppToStationAsync(db, vehicle.Id, plan, now, ct);
@@ -278,7 +285,7 @@ internal static class ChargingPlanEndpoints
     private static async Task ApplyAppToStationAsync(
         AppDbContext db, int vehicleId, ChargingPlan plan, DateTime now, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(plan.AppName)) return;
+        if (plan.IsPrivate || string.IsNullOrWhiteSpace(plan.AppName)) return;
         var appName = plan.AppName;
         List<ChargingPlan> matches;
         if (!string.IsNullOrWhiteSpace(plan.LocationName))
@@ -286,6 +293,7 @@ internal static class ChargingPlanEndpoints
             var lower = plan.LocationName.Trim().ToLower();
             matches = await db.ChargingPlans
                 .Where(p => p.VehicleId == vehicleId && p.Id != plan.Id
+                    && !p.IsPrivate
                     && (p.AppName == null || p.AppName == "")
                     && p.LocationName != null && p.LocationName.ToLower() == lower)
                 .ToListAsync(ct);
@@ -294,6 +302,7 @@ internal static class ChargingPlanEndpoints
         {
             matches = await db.ChargingPlans
                 .Where(p => p.VehicleId == vehicleId && p.Id != plan.Id
+                    && !p.IsPrivate
                     && (p.AppName == null || p.AppName == "")
                     && p.Latitude == latitude && p.Longitude == longitude)
                 .ToListAsync(ct);
@@ -323,6 +332,8 @@ internal static class ChargingPlanEndpoints
             return new("chargingPlan.manualLocation", "Location name must be 200 characters or fewer");
         if (req.AppName?.Trim() is { Length: > ChargingPlanLimits.AppNameMaxLength })
             return new("chargingPlan.manualApp", $"App name must be {ChargingPlanLimits.AppNameMaxLength} characters or fewer");
+        if (req.AppEnergyKwh is { } appEnergy && (!double.IsFinite(appEnergy) || appEnergy < 0 || appEnergy > 500))
+            return new("chargingPlan.manualAppEnergy", "App energy must be between 0 and 500 kWh");
         if ((req.Latitude is null) != (req.Longitude is null))
             return new("chargingPlan.manualLocation", "Set both latitude and longitude, or neither");
         if (req.Latitude is { } lat && (!double.IsFinite(lat) || lat is < -90 or > 90))
@@ -344,6 +355,8 @@ internal static class ChargingPlanEndpoints
             return new("chargingPlan.manualLocation", "Location name must be 200 characters or fewer");
         if (req.AppName?.Trim() is { Length: > ChargingPlanLimits.AppNameMaxLength })
             return new("chargingPlan.manualApp", $"App name must be {ChargingPlanLimits.AppNameMaxLength} characters or fewer");
+        if (req.AppEnergyKwh is { } appEnergy && (!double.IsFinite(appEnergy) || appEnergy < 0 || appEnergy > 500))
+            return new("chargingPlan.manualAppEnergy", "App energy must be between 0 and 500 kWh");
         if ((req.Latitude is null) != (req.Longitude is null))
             return new("chargingPlan.manualLocation", "Set both latitude and longitude, or neither");
         if (req.Latitude is { } lat && (!double.IsFinite(lat) || lat is < -90 or > 90))
@@ -374,7 +387,7 @@ internal static class ChargingPlanEndpoints
         p.Id, p.StartedAt, p.ChargingStartedAt, p.EndedAt, p.StartSocPercent, p.TargetSocPercent,
         p.AutoStop, p.ChargerType, p.StartPowerKw, p.ActivationFee, p.PricePerKwh,
         p.IdlePricePerMinute, p.IdleGraceMinutes, p.FinalSocPercent, p.EnergyKwh,
-        p.TotalCost, p.TargetReached, p.StopReason, p.IsManual, p.IsPending, p.LocationName, p.City, p.AppName, p.Latitude, p.Longitude, p.GpsLatitude, p.GpsLongitude);
+        p.AppEnergyKwh, p.TotalCost, p.TargetReached, p.StopReason, p.IsManual, p.IsPending, p.IsPrivate, p.LocationName, p.City, p.AppName, p.Latitude, p.Longitude, p.GpsLatitude, p.GpsLongitude);
 }
 
 public sealed record ChargingPlanRequest(
@@ -404,11 +417,13 @@ public sealed record ChargingPlanDto(
     int IdleGraceMinutes,
     double? FinalSocPercent,
     double? EnergyKwh,
+    double? AppEnergyKwh,
     double? TotalCost,
     bool TargetReached,
     string? StopReason,
     bool IsManual,
     bool IsPending,
+    bool IsPrivate,
     string? LocationName,
     string? City,
     string? AppName,
@@ -421,8 +436,8 @@ public sealed record ChargingPlanDto(
 public sealed record ManualChargingRequest(
     DateTime PerformedAt, double EnergyKwh, double TotalCost,
     string? LocationName = null, double? Latitude = null, double? Longitude = null,
-    string? AppName = null);
+    string? AppName = null, double? AppEnergyKwh = null, bool? IsPrivate = null);
 
 public sealed record PendingChargingDetailsRequest(
     string? LocationName = null, double? Latitude = null, double? Longitude = null,
-    string? AppName = null);
+    string? AppName = null, double? AppEnergyKwh = null, bool? IsPrivate = null);

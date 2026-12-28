@@ -19,6 +19,15 @@ export interface ChargingStation {
   connectors: Connector[]
 }
 
+export interface NearbyPlace {
+  id: string
+  name: string
+  category: string | null
+  address: string | null
+  latitude: number
+  longitude: number
+}
+
 export interface MapSearchResult {
   latitude: number
   longitude: number
@@ -122,6 +131,10 @@ export const mapApi = {
   ) => {
     const query = buildQuery({ lat, lng, distanceKm, minPowerKw, maxPowerKw })
     return request<ChargingStation[]>(`/api/map/charging-stations${query}`)
+  },
+  nearbyPlaces: (lat: number, lng: number, radiusKm = 2) => {
+    const query = buildQuery({ lat, lng, radiusKm })
+    return request<NearbyPlace[]>(`/api/map/nearby-places${query}`)
   },
   searchPlaces: (queryText: string, language = 'en', limit = 5) => {
     const query = buildQuery({ query: queryText, language, limit })

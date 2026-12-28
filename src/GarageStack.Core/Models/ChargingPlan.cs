@@ -29,6 +29,8 @@ public class ChargingPlan
 
     public double? FinalSocPercent { get; set; }
     public double? EnergyKwh { get; set; }
+    /// <summary>The energy the charging app or station reported, when it differs from the car's reading.</summary>
+    public double? AppEnergyKwh { get; set; }
     public double? TotalCost { get; set; }
     public bool TargetReached { get; set; }
     public string? StopReason { get; set; }
@@ -36,6 +38,8 @@ public class ChargingPlan
     public bool IsManual { get; set; }
     /// <summary>A live charge the server captured and the user still has to complete and register.</summary>
     public bool IsPending { get; set; }
+    /// <summary>A private place: its name and position must not be matched or enriched through map services.</summary>
+    public bool IsPrivate { get; set; }
     /// <summary>The car's own GPS position when the charge was captured, kept even if a station location is chosen.</summary>
     public double? GpsLatitude { get; set; }
     public double? GpsLongitude { get; set; }

@@ -23,6 +23,13 @@ describe('chargeLocations', () => {
     expect(a?.averagePrice).toBeCloseTo(2.5, 5)
   })
 
+  it('does not let a free charge lower a place average or the thresholds', () => {
+    const locations = chargeLocations([plan('Gratis', 0, 10), plan('Pago', 20, 10)])
+    expect(locations.find((location) => location.name === 'Gratis')?.averagePrice).toBeNull()
+    expect(locations.find((location) => location.name === 'Pago')?.averagePrice).toBe(2)
+    expect(chargePriceThresholds([plan('Gratis', 0, 10), plan('Pago', 20, 10)])).toBeNull()
+  })
+
   it('uses median and one standard deviation for the three levels', () => {
     const locations = chargeLocations([
       plan('Barato', 10, 10),

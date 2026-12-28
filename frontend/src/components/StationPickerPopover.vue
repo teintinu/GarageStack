@@ -5,7 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { LIcon, LMap, LMarker } from '@vue-leaflet/vue-leaflet'
 import type { LeafletMouseEvent } from 'leaflet'
 import { chargingPlanApi } from '@/services/chargingPlanApi'
-import { mapApi, type ChargingStation } from '@/services/mapApi'
+import { mapApi, type ChargingStation, type NearbyPlace } from '@/services/mapApi'
 import { useVehicleStore } from '@/stores/vehicle'
 import { useLeafletMap } from '@/composables/useLeafletMap'
 import { useBasemap } from '@/composables/useBasemap'
@@ -32,6 +32,9 @@ const units = useUnits()
 const name = ref('')
 const chosen = ref<[number, number] | null>(null)
 const stations = ref<ChargingStation[]>([])
+const nearbyPlaces = ref<NearbyPlace[]>([])
+const nearbyLoading = ref(false)
+const nearbyError = ref(false)
 const stationLoading = ref(false)
 const stationError = ref(false)
 const searchQuery = ref('')
@@ -132,6 +135,7 @@ async function loadRecentLocations() {
       { name: string; latitude: number | null; longitude: number | null; count: number }
     >()
     for (const plan of plans) {
+      if (plan.isPrivate) continue
       const location = plan.locationName?.trim()
       if (!location) continue
       const key = location.toLowerCase()
@@ -140,8 +144,8 @@ async function loadRecentLocations() {
       else
         seen.set(key, {
           name: location,
-          latitude: plan.latitude,
-          longitude: plan.longitude,
+          latitude: plan.gpsLatitude ?? plan.latitude,
+          longitude: plan.gpsLongitude ?? plan.longitude,
           count: 1,
         })
     }
@@ -151,6 +155,38 @@ async function loadRecentLocations() {
   } catch {
     recentLocations.value = []
   }
+}
+
+let nearbyRequest = 0
+
+async function loadNearbyPlaces(lat: number, lon: number, radiusKm = 2) {
+  const request = ++nearbyRequest
+  nearbyLoading.value = true
+  nearbyError.value = false
+  try {
+    const result = await mapApi.nearbyPlaces(lat, lon, radiusKm)
+    if (request !== nearbyRequest) return
+    nearbyPlaces.value = result
+      .slice()
+      .sort(
+        (a, b) =>
+          distanceKm(lat, lon, a.latitude, a.longitude) -
+          distanceKm(lat, lon, b.latitude, b.longitude),
+      )
+      .slice(0, 20)
+  } catch {
+    if (request !== nearbyRequest) return
+    nearbyPlaces.value = []
+    nearbyError.value = true
+  } finally {
+    if (request === nearbyRequest) nearbyLoading.value = false
+  }
+}
+
+function selectNearbyPlace(place: NearbyPlace) {
+  chosen.value = [place.latitude, place.longitude]
+  name.value = place.name
+  moveMapTo(chosen.value)
 }
 
 watch(
@@ -171,6 +207,7 @@ watch(
     mapCenter.value = center
     viewCenter.value = center
     void loadStations(center[0], center[1], radiusForZoom(13))
+    void loadNearbyPlaces(center[0], center[1], 2)
     void loadRecentLocations()
   },
 )
@@ -257,6 +294,7 @@ async function searchPlace() {
     const center: [number, number] = [place.latitude, place.longitude]
     moveMapTo(center)
     await loadStations(center[0], center[1])
+    void loadNearbyPlaces(center[0], center[1], 2)
   } catch {
     searchError.value = true
   } finally {
@@ -281,6 +319,7 @@ function locateMe() {
       moveMapTo(center)
       chosen.value = center
       void loadStations(center[0], center[1])
+      void loadNearbyPlaces(center[0], center[1], 2)
     },
     () => {
       searchError.value = true
@@ -367,6 +406,44 @@ function confirm() {
                     </span>
                   </button>
                 </div>
+              </div>
+            </div>
+            <div class="manual-charging__recent">
+              <span class="text-xs text-muted">{{ t('planner.manualCharging.nearbyPlaces') }}</span>
+              <p v-if="nearbyLoading" class="text-muted text-xs">
+                {{ t('common.loading') }}
+              </p>
+              <p v-else-if="nearbyError" class="text-danger text-xs">
+                {{ t('planner.manualCharging.nearbyPlacesError') }}
+              </p>
+              <p v-else-if="nearbyPlaces.length === 0" class="text-muted text-xs">
+                {{ t('planner.manualCharging.nearbyPlacesEmpty') }}
+              </p>
+              <div v-else class="station-picker-popover__used-list">
+                <button
+                  v-for="place in nearbyPlaces"
+                  :key="place.id"
+                  type="button"
+                  class="manual-charging__station"
+                  :class="{ 'manual-charging__station--selected': name === place.name }"
+                  @click="selectNearbyPlace(place)"
+                >
+                  <span class="manual-charging__station-icon">
+                    <font-awesome-icon icon="location-dot" />
+                  </span>
+                  <span class="manual-charging__station-text">
+                    <span class="manual-charging__station-name">{{ place.name }}</span>
+                    <span class="text-muted text-xs">
+                      {{ place.category ?? place.address ?? '' }}
+                      ·
+                      {{
+                        stationDistance(
+                          distanceKm(viewCenter[0], viewCenter[1], place.latitude, place.longitude),
+                        )
+                      }}
+                    </span>
+                  </span>
+                </button>
               </div>
             </div>
           </aside>

@@ -372,3 +372,16 @@
 .manual-charging__app-option--selected {
   background: var(--color-surface-2);
 }
+
+.manual-charging__check {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.manual-charging__check input {
+  width: 1rem;
+  height: 1rem;
+}

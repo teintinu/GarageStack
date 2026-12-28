@@ -28,8 +28,11 @@ const errorMessage = useErrorMessage()
 
 const date = ref('')
 const energyText = ref('')
+const appEnergyText = ref('')
 const priceText = ref('')
 const costText = ref('')
+const freeCharge = ref(false)
+const isPrivate = ref(false)
 const locationName = ref('')
 const appName = ref('')
 const appOptionsOpen = ref(false)
@@ -89,6 +92,7 @@ async function loadUsedApps() {
 }
 
 async function detectPlaceAndApp(plan: ChargingPlan) {
+  if (isPrivate.value) return
   const latitude = plan.gpsLatitude ?? plan.latitude
   const longitude = plan.gpsLongitude ?? plan.longitude
   if (latitude === null || longitude === null) return
@@ -135,8 +139,11 @@ watch(
     const plan = props.plan
     date.value = localDateKey(new Date())
     energyText.value = ''
+    appEnergyText.value = ''
     priceText.value = ''
     costText.value = ''
+    freeCharge.value = false
+    isPrivate.value = false
     locationName.value = ''
     appName.value = ''
     appOptionsOpen.value = false
@@ -150,6 +157,9 @@ watch(
         new Date(started.getUTCFullYear(), started.getUTCMonth(), started.getUTCDate()),
       )
       energyText.value = plan.energyKwh !== null ? formatNumber(plan.energyKwh, 2) : ''
+      appEnergyText.value = plan.appEnergyKwh !== null ? formatNumber(plan.appEnergyKwh, 2) : ''
+      isPrivate.value = plan.isPrivate
+      freeCharge.value = plan.isManual && plan.totalCost === 0
       costText.value = plan.totalCost !== null ? formatNumber(plan.totalCost, 2) : ''
       priceText.value =
         plan.energyKwh !== null && plan.energyKwh > 0 && plan.totalCost !== null
@@ -157,8 +167,10 @@ watch(
           : ''
       locationName.value = plan.locationName ?? ''
       appName.value = plan.appName ?? ''
-      if (plan.latitude !== null && plan.longitude !== null) {
-        chosen.value = [plan.latitude, plan.longitude]
+      const latitude = plan.gpsLatitude ?? plan.latitude
+      const longitude = plan.gpsLongitude ?? plan.longitude
+      if (latitude !== null && longitude !== null) {
+        chosen.value = [latitude, longitude]
       }
     }
     void initialize(plan ?? null)
@@ -184,6 +196,7 @@ function onPriceInput() {
   const energy = parseDecimalText(energyText.value)
   const price = parseDecimalText(priceText.value)
   const cost = parseDecimalText(costText.value)
+  if (price > 0) freeCharge.value = false
   if (!(price > 0)) return
   if (energy > 0) setDecimal(costText, energy * price, 2)
   else if (cost > 0) setDecimal(energyText, cost / price, 2)
@@ -193,9 +206,25 @@ function onCostInput() {
   const energy = parseDecimalText(energyText.value)
   const price = parseDecimalText(priceText.value)
   const cost = parseDecimalText(costText.value)
+  if (cost > 0) freeCharge.value = false
   if (!(cost > 0)) return
   if (energy > 0) setDecimal(priceText, cost / energy, 3)
   else if (price > 0) setDecimal(energyText, cost / price, 2)
+}
+
+function onFreeChargeChange() {
+  if (!freeCharge.value) return
+  priceText.value = '0'
+  costText.value = '0'
+}
+
+function onPrivateChange() {
+  if (!isPrivate.value) return
+  stationPickerOpen.value = false
+  const plan = props.plan
+  if (plan?.gpsLatitude != null && plan.gpsLongitude != null) {
+    chosen.value = [plan.gpsLatitude, plan.gpsLongitude]
+  }
 }
 
 function chooseApp(value: string) {
@@ -230,6 +259,7 @@ async function submit() {
         appName: appName.value.trim() || null,
         latitude: coords?.[0] ?? null,
         longitude: coords?.[1] ?? null,
+        isPrivate: isPrivate.value,
       })
       emit('saved')
       emit('close')
@@ -242,7 +272,11 @@ async function submit() {
   }
   const energy = parseDecimalText(energyText.value)
   const price = parseDecimalText(priceText.value)
-  const cost = costText.value.trim() ? parseDecimalText(costText.value) : energy * price
+  const cost = freeCharge.value
+    ? 0
+    : costText.value.trim()
+      ? parseDecimalText(costText.value)
+      : energy * price
   if (!date.value || date.value > today) {
     error.value = t('planner.manualCharging.dateInvalid')
     return
@@ -255,17 +289,28 @@ async function submit() {
     error.value = t('planner.manualCharging.costInvalid')
     return
   }
+  const appEnergy = appEnergyText.value.trim() ? parseDecimalText(appEnergyText.value) : null
+  if (appEnergy !== null && (!Number.isFinite(appEnergy) || appEnergy < 0)) {
+    error.value = t('planner.manualCharging.appEnergyInvalid')
+    return
+  }
   saving.value = true
   try {
     const coords = chosen.value
+    const gpsCoords =
+      props.plan?.gpsLatitude != null && props.plan.gpsLongitude != null
+        ? ([props.plan.gpsLatitude, props.plan.gpsLongitude] as [number, number])
+        : null
     const body = {
       performedAt: date.value,
       energyKwh: energy,
+      appEnergyKwh: appEnergy,
       totalCost: cost,
       locationName: locationName.value.trim() || null,
       appName: appName.value.trim() || null,
-      latitude: coords?.[0] ?? null,
-      longitude: coords?.[1] ?? null,
+      isPrivate: isPrivate.value,
+      latitude: (gpsCoords ?? coords)?.[0] ?? null,
+      longitude: (gpsCoords ?? coords)?.[1] ?? null,
     }
     if (editing.value && props.plan) {
       await chargingPlanApi.updateManual(props.vin, props.plan.id, body)
@@ -349,9 +394,24 @@ async function submit() {
           />
         </div>
       </div>
+      <label v-if="!pendingActive" class="manual-charging__check">
+        <input v-model="freeCharge" type="checkbox" @change="onFreeChargeChange" />
+        <span>{{ t('planner.manualCharging.freeCharge') }}</span>
+      </label>
       <p v-if="!pendingActive" class="text-muted text-xs">
         {{ t('planner.manualCharging.freeChargeHint') }}
       </p>
+
+      <div v-if="!pendingActive" class="form-group">
+        <label for="manual-charging-app-energy">{{ t('planner.manualCharging.appEnergy') }}</label>
+        <input
+          id="manual-charging-app-energy"
+          v-model="appEnergyText"
+          type="text"
+          inputmode="decimal"
+          class="form-control"
+        />
+      </div>
 
       <div class="form-group manual-charging__app">
         <label for="manual-charging-app">{{ t('planner.manualCharging.appLabel') }}</label>
@@ -387,7 +447,12 @@ async function submit() {
         </div>
       </div>
 
-      <div class="form-group">
+      <label class="manual-charging__check">
+        <input v-model="isPrivate" type="checkbox" @change="onPrivateChange" />
+        <span>{{ t('planner.manualCharging.privatePlace') }}</span>
+      </label>
+
+      <div v-if="!isPrivate" class="form-group">
         <label for="manual-charging-location-button">{{
           t('planner.manualCharging.location')
         }}</label>
@@ -400,6 +465,20 @@ async function submit() {
           <font-awesome-icon icon="location-dot" />
           <span>{{ locationName || t('planner.manualCharging.locationPlaceholder') }}</span>
         </button>
+      </div>
+      <div v-else class="form-group">
+        <label for="manual-charging-private-name">{{
+          t('planner.manualCharging.privateName')
+        }}</label>
+        <input
+          id="manual-charging-private-name"
+          v-model="locationName"
+          type="text"
+          class="form-control"
+          maxlength="200"
+          :placeholder="t('planner.manualCharging.privateNamePlaceholder')"
+        />
+        <p class="text-muted text-xs">{{ t('planner.manualCharging.privateHint') }}</p>
       </div>
 
       <p v-if="error" class="text-danger text-sm" role="alert">{{ error }}</p>

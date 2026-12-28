@@ -103,7 +103,9 @@
     "completePending": "Completar registro",
     "gpsCaptured": "GPS {coords}",
     "pendingInProgress": "En curso",
-    "pendingDetails": "Indicar puesto y app"
+    "pendingDetails": "Indicar puesto y app",
+    "privatePlace": "Privado",
+    "appEnergy": "App: {energy} kWh"
   },
   "dashboard": {
     "title": "Panel",
@@ -1452,7 +1454,7 @@
       "title": "Registrar carga pasada",
       "subtitle": "Registra una carga que ya ocurrió. Entra en el mismo historial de cargas y en el coste por 100 km.",
       "date": "Fecha",
-      "energy": "Energía (kWh)",
+      "energy": "Energía del coche (kWh)",
       "cost": "Coste total ({currency})",
       "location": "Cargador o lugar",
       "locationPlaceholder": "Nombre del cargador o lugar",
@@ -1488,7 +1490,17 @@
       "pendingActiveTitle": "Indicar puesto y app",
       "pendingActiveSubtitle": "La carga sigue en curso. Revisa el puesto y la app detectados; la energía y el coste se calcularán al terminar.",
       "pendingActiveHint": "La carga sigue en curso. Aquí indicas el puesto y la app; la energía y el coste quedan para después.",
-      "pendingActiveSubmit": "Guardar puesto y app"
+      "pendingActiveSubmit": "Guardar puesto y app",
+      "freeCharge": "Carga gratuita",
+      "appEnergy": "Energía informada por la app del puesto (kWh)",
+      "appEnergyInvalid": "La energía de la app no puede ser negativa.",
+      "privatePlace": "Lugar privado",
+      "privateName": "Nombre del lugar privado",
+      "privateNamePlaceholder": "Ej.: casa, hotel, urbanización",
+      "privateHint": "Este lugar no se buscará ni se asociará a APIs de lugares.",
+      "nearbyPlaces": "Lugares cercanos",
+      "nearbyPlacesEmpty": "No se encontraron lugares cercanos.",
+      "nearbyPlacesError": "No se pudieron cargar los lugares cercanos."
     }
   },
   "climateSchedules": {

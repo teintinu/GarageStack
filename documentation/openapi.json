@@ -8587,6 +8587,87 @@
         ]
       }
     },
+    "/api/map/nearby-places": {
+      "get": {
+        "tags": [
+          "Map"
+        ],
+        "summary": "Find named non-charging POIs (shops, hotels, restaurants, parks and other places) around a point, for charging records whose place is not a charging station",
+        "parameters": [
+          {
+            "name": "lat",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          {
+            "name": "lng",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          {
+            "name": "radiusKm",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "format": "double"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/NearbyPlaceDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the API token is unknown or revoked."
+          },
+          "429": {
+            "description": "Too many requests from this address; wait a minute and try again."
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "x-badges": [
+          {
+            "name": "Read-only token"
+          }
+        ]
+      }
+    },
     "/api/map/search": {
       "get": {
         "tags": [
@@ -9669,11 +9750,13 @@
           "idleGraceMinutes",
           "finalSocPercent",
           "energyKwh",
+          "appEnergyKwh",
           "totalCost",
           "targetReached",
           "stopReason",
           "isManual",
           "isPending",
+          "isPrivate",
           "locationName",
           "city",
           "appName",
@@ -9754,6 +9837,13 @@
             ],
             "format": "double"
           },
+          "appEnergyKwh": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
           "totalCost": {
             "type": [
               "null",
@@ -9774,6 +9864,9 @@
             "type": "boolean"
           },
           "isPending": {
+            "type": "boolean"
+          },
+          "isPrivate": {
             "type": "boolean"
           },
           "locationName": {
@@ -11588,6 +11681,13 @@
               "null",
               "string"
             ]
+          },
+          "appEnergyKwh": {},
+          "isPrivate": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         },
         "description": "A past charge entered in the Planner: no live session, just the date, energy and cost."
@@ -11713,6 +11813,45 @@
           }
         }
       },
+      "NearbyPlaceDto": {
+        "required": [
+          "id",
+          "name",
+          "category",
+          "address",
+          "latitude",
+          "longitude"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "category": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "address": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "latitude": {
+            "type": "number",
+            "format": "double"
+          },
+          "longitude": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
       "NominatimSearchResult": {
         "required": [
           "latitude",
@@ -11808,6 +11947,13 @@
             "type": [
               "null",
               "string"
+            ]
+          },
+          "appEnergyKwh": {},
+          "isPrivate": {
+            "type": [
+              "null",
+              "boolean"
             ]
           }
         }

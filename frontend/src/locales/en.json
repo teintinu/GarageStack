@@ -103,7 +103,9 @@
     "completePending": "Complete registration",
     "gpsCaptured": "GPS {coords}",
     "pendingInProgress": "In progress",
-    "pendingDetails": "Add station and app"
+    "pendingDetails": "Add station and app",
+    "privatePlace": "Private",
+    "appEnergy": "App: {energy} kWh"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -1452,7 +1454,7 @@
       "title": "Record past charge",
       "subtitle": "Record a charge that already happened. It joins the charging history and the cost per 100 km.",
       "date": "Date",
-      "energy": "Energy (kWh)",
+      "energy": "Energy from the car (kWh)",
       "cost": "Total cost ({currency})",
       "location": "Charging station or place",
       "locationPlaceholder": "Charging station or place name",
@@ -1488,7 +1490,17 @@
       "pendingActiveTitle": "Add station and app",
       "pendingActiveSubtitle": "The charge is still running. Check the detected station and app; energy and cost will be calculated when it ends.",
       "pendingActiveHint": "The charge is still running. Fill in the station and app here; energy and cost come later.",
-      "pendingActiveSubmit": "Save station and app"
+      "pendingActiveSubmit": "Save station and app",
+      "freeCharge": "Free charge",
+      "appEnergy": "Energy reported by the charging app (kWh)",
+      "appEnergyInvalid": "The app energy cannot be negative.",
+      "privatePlace": "Private place",
+      "privateName": "Private place name",
+      "privateNamePlaceholder": "E.g. home, hotel, apartment building",
+      "privateHint": "This place will not be looked up or linked to place APIs.",
+      "nearbyPlaces": "Nearby places",
+      "nearbyPlacesEmpty": "No nearby places found.",
+      "nearbyPlacesError": "Could not load nearby places."
     }
   },
   "climateSchedules": {

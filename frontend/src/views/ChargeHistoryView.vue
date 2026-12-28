@@ -91,8 +91,10 @@ function formatPlanDate(plan: ChargingPlan): string {
 
 function planLocation(plan: ChargingPlan): string | null {
   if (plan.locationName) return plan.locationName
-  if (plan.latitude !== null && plan.longitude !== null)
-    return `${plan.latitude.toFixed(5)}, ${plan.longitude.toFixed(5)}`
+  const latitude = plan.gpsLatitude ?? plan.latitude
+  const longitude = plan.gpsLongitude ?? plan.longitude
+  if (latitude !== null && longitude !== null)
+    return `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`
   return null
 }
 
@@ -108,26 +110,39 @@ function planGps(plan: ChargingPlan): string | null {
 }
 
 function planMapUrl(plan: ChargingPlan): string | null {
-  if (plan.latitude === null || plan.longitude === null) return null
-  return `https://www.openstreetmap.org/?mlat=${plan.latitude}&mlon=${plan.longitude}#map=16/${plan.latitude}/${plan.longitude}`
+  const latitude = plan.gpsLatitude ?? plan.latitude
+  const longitude = plan.gpsLongitude ?? plan.longitude
+  if (latitude === null || longitude === null) return null
+  return `https://www.openstreetmap.org/?mlat=${latitude}&mlon=${longitude}#map=16/${latitude}/${longitude}`
 }
 
 function planCity(plan: ChargingPlan): string | null {
   if (plan.city) return plan.city
-  if (plan.latitude === null || plan.longitude === null) return null
-  return placeFor(plan.latitude, plan.longitude, 'city')?.city ?? null
+  const latitude = plan.gpsLatitude ?? plan.latitude
+  const longitude = plan.gpsLongitude ?? plan.longitude
+  if (latitude === null || longitude === null) return null
+  return placeFor(latitude, longitude, 'city')?.city ?? null
 }
 
 watch(
   () =>
     registeredPlans.value.map(
-      (plan) => `${plan.id}:${plan.latitude}:${plan.longitude}:${plan.city}`,
+      (plan) =>
+        `${plan.id}:${plan.gpsLatitude ?? plan.latitude}:${plan.gpsLongitude ?? plan.longitude}:${plan.city}`,
     ),
   () => {
     requestPlaces(
       registeredPlans.value
-        .filter((plan) => !plan.city && plan.latitude !== null && plan.longitude !== null)
-        .map((plan) => ({ lat: plan.latitude!, lng: plan.longitude! })),
+        .filter(
+          (plan) =>
+            !plan.city &&
+            (plan.gpsLatitude ?? plan.latitude) !== null &&
+            (plan.gpsLongitude ?? plan.longitude) !== null,
+        )
+        .map((plan) => ({
+          lat: (plan.gpsLatitude ?? plan.latitude)!,
+          lng: (plan.gpsLongitude ?? plan.longitude)!,
+        })),
       'city',
     )
   },
@@ -386,6 +401,9 @@ watch(charges, (now) => {
                 <span v-if="plan.isManual" class="charge-history-plan__tag">
                   {{ t('home.manualEntry') }}
                 </span>
+                <span v-if="plan.isPrivate" class="charge-history-plan__tag">
+                  {{ t('chargeHistory.privatePlace') }}
+                </span>
                 <a
                   v-if="planMapUrl(plan)"
                   class="btn btn-secondary btn-sm"
@@ -418,6 +436,9 @@ watch(charges, (now) => {
               <span>{{ formatNumber(plan.energyKwh ?? 0, 1) }} kWh</span>
               <span>{{ formatCurrency(plan.totalCost ?? 0, uiSettings.effectiveCurrency) }}</span>
               <span v-if="planPrice(plan)">{{ planPrice(plan) }}/kWh</span>
+              <span v-if="plan.appEnergyKwh !== null">
+                {{ t('chargeHistory.appEnergy', { energy: formatNumber(plan.appEnergyKwh, 1) }) }}
+              </span>
             </div>
           </li>
         </ul>
