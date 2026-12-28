@@ -11,6 +11,7 @@ import { useUiSettingsStore } from '@/stores/settingsUi'
 import { useErrorMessage } from '@/composables/useErrorMessage'
 import { localDateKey } from '@/utils/dates'
 import { parseDecimalText } from '@/utils/parseDecimal'
+import { distanceKm } from '@/utils/geo'
 import { currencySymbol } from '@/utils/currency'
 import { formatNumber } from '@/utils/format'
 import {
@@ -31,7 +32,6 @@ const energyText = ref('')
 const appEnergyText = ref('')
 const priceText = ref('')
 const costText = ref('')
-const freeCharge = ref(false)
 const isPrivate = ref(false)
 const locationName = ref('')
 const appName = ref('')
@@ -96,26 +96,53 @@ async function detectPlaceAndApp(plan: ChargingPlan) {
   const latitude = plan.gpsLatitude ?? plan.latitude
   const longitude = plan.gpsLongitude ?? plan.longitude
   if (latitude === null || longitude === null) return
+
+  // A place already used at this GPS point wins, including a private one. This keeps a private
+  // home from ever being sent to the external map services.
+  if (!locationName.value.trim()) {
+    const previous = nearestChargingLocation(historyPlans.value, latitude, longitude, plan.id)
+    if (previous && props.open && props.plan?.id === plan.id) {
+      locationName.value = previous.name
+      if (chosen.value === null) chosen.value = [previous.latitude, previous.longitude]
+      if (previous.isPrivate) {
+        isPrivate.value = true
+        appName.value = ''
+        return
+      }
+    }
+  }
+
   if (!locationName.value.trim()) {
     try {
-      const stations = await mapApi.chargingStations(latitude, longitude, 5)
-      const nearest = nearestChargingStation(stations, latitude, longitude)
+      const stations = await mapApi.chargingStations(latitude, longitude, 1)
+      const nearest = nearestChargingStation(stations, latitude, longitude, 0.3)
       if (nearest && props.open && props.plan?.id === plan.id && !locationName.value.trim()) {
         locationName.value = nearest.title
-        chosen.value = [nearest.latitude, nearest.longitude]
       }
     } catch {
-      // Falls back to the places already used in history.
+      // The nearby place search below is the fallback.
     }
   }
-  if (props.open && props.plan?.id === plan.id && !locationName.value.trim()) {
-    const previous = nearestChargingLocation(historyPlans.value, latitude, longitude, plan.id)
-    if (previous) {
-      locationName.value = previous.name
-      chosen.value = [previous.latitude, previous.longitude]
+
+  if (!locationName.value.trim()) {
+    try {
+      const places = await mapApi.nearbyPlaces(latitude, longitude, 1)
+      let nearestPlace: { name: string; distance: number } | null = null
+      for (const place of places) {
+        const distance = distanceKm([latitude, longitude], [place.latitude, place.longitude])
+        if (distance <= 0.25 && (!nearestPlace || distance < nearestPlace.distance)) {
+          nearestPlace = { name: place.name, distance }
+        }
+      }
+      if (nearestPlace && props.open && props.plan?.id === plan.id && !locationName.value.trim()) {
+        locationName.value = nearestPlace.name
+      }
+    } catch {
+      // Nothing else to suggest; the name field stays empty for the user.
     }
   }
-  if (props.open && props.plan?.id === plan.id && !appName.value.trim()) {
+
+  if (!isPrivate.value && props.open && props.plan?.id === plan.id && !appName.value.trim()) {
     const app = lastAppAtPlace(
       historyPlans.value,
       locationName.value,
@@ -142,7 +169,6 @@ watch(
     appEnergyText.value = ''
     priceText.value = ''
     costText.value = ''
-    freeCharge.value = false
     isPrivate.value = false
     locationName.value = ''
     appName.value = ''
@@ -159,7 +185,6 @@ watch(
       energyText.value = plan.energyKwh !== null ? formatNumber(plan.energyKwh, 2) : ''
       appEnergyText.value = plan.appEnergyKwh !== null ? formatNumber(plan.appEnergyKwh, 2) : ''
       isPrivate.value = plan.isPrivate
-      freeCharge.value = plan.isManual && plan.totalCost === 0
       costText.value = plan.totalCost !== null ? formatNumber(plan.totalCost, 2) : ''
       priceText.value =
         plan.energyKwh !== null && plan.energyKwh > 0 && plan.totalCost !== null
@@ -196,7 +221,6 @@ function onPriceInput() {
   const energy = parseDecimalText(energyText.value)
   const price = parseDecimalText(priceText.value)
   const cost = parseDecimalText(costText.value)
-  if (price > 0) freeCharge.value = false
   if (!(price > 0)) return
   if (energy > 0) setDecimal(costText, energy * price, 2)
   else if (cost > 0) setDecimal(energyText, cost / price, 2)
@@ -206,21 +230,16 @@ function onCostInput() {
   const energy = parseDecimalText(energyText.value)
   const price = parseDecimalText(priceText.value)
   const cost = parseDecimalText(costText.value)
-  if (cost > 0) freeCharge.value = false
   if (!(cost > 0)) return
   if (energy > 0) setDecimal(priceText, cost / energy, 3)
   else if (price > 0) setDecimal(energyText, cost / price, 2)
 }
 
-function onFreeChargeChange() {
-  if (!freeCharge.value) return
-  priceText.value = '0'
-  costText.value = '0'
-}
-
 function onPrivateChange() {
   if (!isPrivate.value) return
   stationPickerOpen.value = false
+  appName.value = ''
+  appOptionsOpen.value = false
   const plan = props.plan
   if (plan?.gpsLatitude != null && plan.gpsLongitude != null) {
     chosen.value = [plan.gpsLatitude, plan.gpsLongitude]
@@ -256,7 +275,7 @@ async function submit() {
     try {
       await chargingPlanApi.updatePendingDetails(props.vin, props.plan.id, {
         locationName: locationName.value.trim() || null,
-        appName: appName.value.trim() || null,
+        appName: isPrivate.value ? null : appName.value.trim() || null,
         latitude: coords?.[0] ?? null,
         longitude: coords?.[1] ?? null,
         isPrivate: isPrivate.value,
@@ -272,11 +291,7 @@ async function submit() {
   }
   const energy = parseDecimalText(energyText.value)
   const price = parseDecimalText(priceText.value)
-  const cost = freeCharge.value
-    ? 0
-    : costText.value.trim()
-      ? parseDecimalText(costText.value)
-      : energy * price
+  const cost = costText.value.trim() ? parseDecimalText(costText.value) : energy * price
   if (!date.value || date.value > today) {
     error.value = t('planner.manualCharging.dateInvalid')
     return
@@ -307,7 +322,7 @@ async function submit() {
       appEnergyKwh: appEnergy,
       totalCost: cost,
       locationName: locationName.value.trim() || null,
-      appName: appName.value.trim() || null,
+      appName: isPrivate.value ? null : appName.value.trim() || null,
       isPrivate: isPrivate.value,
       latitude: (gpsCoords ?? coords)?.[0] ?? null,
       longitude: (gpsCoords ?? coords)?.[1] ?? null,
@@ -394,10 +409,6 @@ async function submit() {
           />
         </div>
       </div>
-      <label v-if="!pendingActive" class="manual-charging__check">
-        <input v-model="freeCharge" type="checkbox" @change="onFreeChargeChange" />
-        <span>{{ t('planner.manualCharging.freeCharge') }}</span>
-      </label>
       <p v-if="!pendingActive" class="text-muted text-xs">
         {{ t('planner.manualCharging.freeChargeHint') }}
       </p>
@@ -413,7 +424,7 @@ async function submit() {
         />
       </div>
 
-      <div class="form-group manual-charging__app">
+      <div v-if="!isPrivate" class="form-group manual-charging__app">
         <label for="manual-charging-app">{{ t('planner.manualCharging.appLabel') }}</label>
         <input
           id="manual-charging-app"

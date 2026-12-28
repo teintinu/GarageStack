@@ -80,6 +80,15 @@ describe('charge detection', () => {
     ).toBe('Perto')
   })
 
+  it('does not pick a station kilometres away and remembers a private place at the GPS point', () => {
+    expect(nearestChargingStation([station(1, -6.0, -40.3)], -6.00781, -40.28648)).toBeNull()
+    const home = { ...plan(7, 'Casa', -6.0078, -40.2865, null), isPrivate: true }
+    expect(nearestChargingLocation([home], -6.00781, -40.28648, null)).toMatchObject({
+      name: 'Casa',
+      isPrivate: true,
+    })
+  })
+
   it('uses the newest app at the same place and ignores pending records', () => {
     const plans = [
       { ...plan(1, 'Posto A', -16.7, -49.2, 'App Antigo'), endedAt: '2026-08-10T11:00:00Z' },

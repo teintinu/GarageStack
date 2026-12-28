@@ -5,7 +5,12 @@ import { useI18n } from 'vue-i18n'
 import { LIcon, LMap, LMarker } from '@vue-leaflet/vue-leaflet'
 import type { LeafletMouseEvent } from 'leaflet'
 import { chargingPlanApi } from '@/services/chargingPlanApi'
-import { mapApi, type ChargingStation, type NearbyPlace } from '@/services/mapApi'
+import {
+  mapApi,
+  type ChargingStation,
+  type MapSearchResult,
+  type NearbyPlace,
+} from '@/services/mapApi'
 import { useVehicleStore } from '@/stores/vehicle'
 import { useLeafletMap } from '@/composables/useLeafletMap'
 import { useBasemap } from '@/composables/useBasemap'
@@ -38,6 +43,7 @@ const nearbyError = ref(false)
 const stationLoading = ref(false)
 const stationError = ref(false)
 const searchQuery = ref('')
+const searchResults = ref<MapSearchResult[]>([])
 const searchLoading = ref(false)
 const searchError = ref(false)
 const resolvedPlace = ref<string | null>(null)
@@ -189,6 +195,14 @@ function selectNearbyPlace(place: NearbyPlace) {
   moveMapTo(chosen.value)
 }
 
+function selectSearchResult(place: MapSearchResult) {
+  chosen.value = [place.latitude, place.longitude]
+  name.value = place.name?.trim() || place.displayName
+  moveMapTo(chosen.value)
+  void loadStations(place.latitude, place.longitude)
+  void loadNearbyPlaces(place.latitude, place.longitude, 2)
+}
+
 watch(
   () => props.open,
   (open) => {
@@ -199,6 +213,7 @@ watch(
         ? [props.selectedLatitude, props.selectedLongitude]
         : null
     searchQuery.value = ''
+    searchResults.value = []
     searchError.value = false
     resolvedPlace.value = null
     stations.value = []
@@ -285,6 +300,7 @@ async function searchPlace() {
   resolvedPlace.value = null
   try {
     const results = await mapApi.searchPlaces(query, locale.value, 5)
+    searchResults.value = results
     const place = results[0]
     if (!place) {
       searchError.value = true
@@ -304,6 +320,7 @@ async function searchPlace() {
 
 function onSearchInput() {
   resolvedPlace.value = null
+  searchResults.value = []
   searchError.value = false
 }
 
@@ -518,6 +535,32 @@ function confirm() {
             </div>
 
             <div class="station-picker-popover__results">
+              <div v-if="searchResults.length > 0" class="station-picker-popover__search-results">
+                <span class="text-xs text-muted">{{
+                  t('planner.manualCharging.searchResults')
+                }}</span>
+                <button
+                  v-for="place in searchResults"
+                  :key="`${place.latitude},${place.longitude},${place.displayName}`"
+                  type="button"
+                  class="manual-charging__station"
+                  :class="{
+                    'manual-charging__station--selected':
+                      name === (place.name?.trim() || place.displayName),
+                  }"
+                  @click="selectSearchResult(place)"
+                >
+                  <span class="manual-charging__station-icon">
+                    <font-awesome-icon icon="location-dot" />
+                  </span>
+                  <span class="manual-charging__station-text">
+                    <span class="manual-charging__station-name">{{
+                      place.name?.trim() || place.displayName
+                    }}</span>
+                    <span class="text-muted text-xs">{{ place.displayName }}</span>
+                  </span>
+                </button>
+              </div>
               <p v-if="stationLoading" class="text-muted text-sm">{{ t('common.loading') }}</p>
               <p v-else-if="stationError" class="text-danger text-sm">
                 {{ t('planner.manualCharging.stationError') }}

@@ -7,6 +7,7 @@ export function nearestChargingStation(
   stations: readonly ChargingStation[],
   latitude: number,
   longitude: number,
+  maxDistanceKm = 0.3,
 ): ChargingStation | null {
   const from: LatLng = [latitude, longitude]
   let best: ChargingStation | null = null
@@ -18,7 +19,7 @@ export function nearestChargingStation(
       bestKm = km
     }
   }
-  return best
+  return bestKm <= maxDistanceKm ? best : null
 }
 
 /** The closest place already used in history, used when the map has no station at the GPS point. */
@@ -27,22 +28,23 @@ export function nearestChargingLocation(
   latitude: number,
   longitude: number,
   excludeId: number | null,
-): { name: string; latitude: number; longitude: number } | null {
+  maxDistanceKm = 0.25,
+): { name: string; latitude: number; longitude: number; isPrivate: boolean } | null {
   const from: LatLng = [latitude, longitude]
-  let best: { name: string; latitude: number; longitude: number } | null = null
+  let best: { name: string; latitude: number; longitude: number; isPrivate: boolean } | null = null
   let bestKm = Number.POSITIVE_INFINITY
   for (const plan of plans) {
-    if (plan.id === excludeId || plan.isPending || plan.isPrivate) continue
+    if (plan.id === excludeId || plan.isPending) continue
     const latitude = plan.gpsLatitude ?? plan.latitude
     const longitude = plan.gpsLongitude ?? plan.longitude
     if (!plan.locationName?.trim() || latitude === null || longitude === null) continue
     const km = distanceKm(from, [latitude, longitude])
     if (km < bestKm) {
-      best = { name: plan.locationName.trim(), latitude, longitude }
+      best = { name: plan.locationName.trim(), latitude, longitude, isPrivate: plan.isPrivate }
       bestKm = km
     }
   }
-  return best
+  return bestKm <= maxDistanceKm ? best : null
 }
 
 /** The app used on the last registered charge at this station, matched by name or nearby point. */

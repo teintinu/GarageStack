@@ -1480,7 +1480,7 @@
       "searchError": "Kon die plaats niet zoeken.",
       "pickerTitle": "Laadpaal of plaats kiezen",
       "usePlace": "Deze plaats gebruiken",
-      "freeChargeHint": "Laat kosten en prijs leeg, of gebruik 0, voor gratis laden thuis, in een hotel of via een geleend stopcontact.",
+      "freeChargeHint": "Gebruik totale kosten 0 om een gratis laadsessie vast te leggen.",
       "appLabel": "Laadapp",
       "appPlaceholder": "Naam van de app (optioneel)",
       "pendingTitle": "Laadsessie voltooien",
@@ -1491,7 +1491,6 @@
       "pendingActiveSubtitle": "De laadsessie loopt nog. Controleer het gedetecteerde station en de app; energie en kosten worden berekend als de sessie eindigt.",
       "pendingActiveHint": "De laadsessie loopt nog. Vul hier het station en de app in; energie en kosten volgen later.",
       "pendingActiveSubmit": "Station en app opslaan",
-      "freeCharge": "Gratis laden",
       "appEnergy": "Energie gemeld door de laadapp (kWh)",
       "appEnergyInvalid": "De energie van de app mag niet negatief zijn.",
       "privatePlace": "Privéplek",
@@ -1500,7 +1499,8 @@
       "privateHint": "Deze plek wordt niet opgezocht of aan plaats-API's gekoppeld.",
       "nearbyPlaces": "Plaatsen in de buurt",
       "nearbyPlacesEmpty": "Geen plaatsen in de buurt gevonden.",
-      "nearbyPlacesError": "Kan plaatsen in de buurt niet laden."
+      "nearbyPlacesError": "Kan plaatsen in de buurt niet laden.",
+      "searchResults": "Gevonden plaatsen"
     }
   },
   "climateSchedules": {

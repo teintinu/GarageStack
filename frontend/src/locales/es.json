@@ -1480,7 +1480,7 @@
       "searchError": "No se pudo buscar ese lugar.",
       "pickerTitle": "Elegir cargador o lugar",
       "usePlace": "Usar este lugar",
-      "freeChargeHint": "Deja el coste y el precio en blanco, o usa 0, para cargas gratuitas en casa, un hotel o un enchufe prestado.",
+      "freeChargeHint": "Usa un coste total de 0 para registrar una carga gratuita.",
       "appLabel": "App de carga",
       "appPlaceholder": "Nombre de la app (opcional)",
       "pendingTitle": "Completar carga",
@@ -1491,7 +1491,6 @@
       "pendingActiveSubtitle": "La carga sigue en curso. Revisa el puesto y la app detectados; la energía y el coste se calcularán al terminar.",
       "pendingActiveHint": "La carga sigue en curso. Aquí indicas el puesto y la app; la energía y el coste quedan para después.",
       "pendingActiveSubmit": "Guardar puesto y app",
-      "freeCharge": "Carga gratuita",
       "appEnergy": "Energía informada por la app del puesto (kWh)",
       "appEnergyInvalid": "La energía de la app no puede ser negativa.",
       "privatePlace": "Lugar privado",
@@ -1500,7 +1499,8 @@
       "privateHint": "Este lugar no se buscará ni se asociará a APIs de lugares.",
       "nearbyPlaces": "Lugares cercanos",
       "nearbyPlacesEmpty": "No se encontraron lugares cercanos.",
-      "nearbyPlacesError": "No se pudieron cargar los lugares cercanos."
+      "nearbyPlacesError": "No se pudieron cargar los lugares cercanos.",
+      "searchResults": "Lugares encontrados"
     }
   },
   "climateSchedules": {

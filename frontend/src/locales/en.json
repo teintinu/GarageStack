@@ -1480,7 +1480,7 @@
       "searchError": "Could not search for that place.",
       "pickerTitle": "Choose charging station or place",
       "usePlace": "Use this place",
-      "freeChargeHint": "Leave cost and price blank, or use 0, for free charges at home, a hotel or a borrowed outlet.",
+      "freeChargeHint": "Use a total cost of 0 to record a free charge.",
       "appLabel": "Charging app",
       "appPlaceholder": "App name (optional)",
       "pendingTitle": "Complete charge",
@@ -1491,7 +1491,6 @@
       "pendingActiveSubtitle": "The charge is still running. Check the detected station and app; energy and cost will be calculated when it ends.",
       "pendingActiveHint": "The charge is still running. Fill in the station and app here; energy and cost come later.",
       "pendingActiveSubmit": "Save station and app",
-      "freeCharge": "Free charge",
       "appEnergy": "Energy reported by the charging app (kWh)",
       "appEnergyInvalid": "The app energy cannot be negative.",
       "privatePlace": "Private place",
@@ -1500,7 +1499,8 @@
       "privateHint": "This place will not be looked up or linked to place APIs.",
       "nearbyPlaces": "Nearby places",
       "nearbyPlacesEmpty": "No nearby places found.",
-      "nearbyPlacesError": "Could not load nearby places."
+      "nearbyPlacesError": "Could not load nearby places.",
+      "searchResults": "Places found"
     }
   },
   "climateSchedules": {

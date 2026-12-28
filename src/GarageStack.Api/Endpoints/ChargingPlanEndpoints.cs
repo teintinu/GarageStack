@@ -112,7 +112,7 @@ internal static class ChargingPlanEndpoints
                 IsManual = true,
                 IsPrivate = req.IsPrivate ?? false,
                 LocationName = string.IsNullOrWhiteSpace(req.LocationName) ? null : req.LocationName.Trim(),
-                AppName = appName,
+                AppName = req.IsPrivate == true ? null : appName,
                 Latitude = req.Latitude,
                 Longitude = req.Longitude,
                 City = req.IsPrivate == true ? null : await ResolveCityAsync(geocoder, req.Latitude, req.Longitude, ct),
@@ -153,7 +153,7 @@ internal static class ChargingPlanEndpoints
                 plan.ActivationFee = 0;
                 plan.LocationName = string.IsNullOrWhiteSpace(req.LocationName) ? null : req.LocationName.Trim();
                 plan.IsPrivate = req.IsPrivate ?? plan.IsPrivate;
-                plan.AppName = appName;
+                plan.AppName = plan.IsPrivate ? null : appName;
                 plan.Latitude = req.Latitude;
                 plan.Longitude = req.Longitude;
                 plan.City = plan.IsPrivate ? null : await ResolveCityAsync(geocoder, req.Latitude, req.Longitude, ct);
@@ -170,7 +170,7 @@ internal static class ChargingPlanEndpoints
                 plan.PricePerKwh = req.TotalCost / req.EnergyKwh;
                 plan.LocationName = string.IsNullOrWhiteSpace(req.LocationName) ? null : req.LocationName.Trim();
                 plan.IsPrivate = req.IsPrivate ?? plan.IsPrivate;
-                plan.AppName = appName;
+                plan.AppName = plan.IsPrivate ? null : appName;
                 plan.Latitude = req.Latitude;
                 plan.Longitude = req.Longitude;
                 plan.City = plan.IsPrivate ? null : await ResolveCityAsync(geocoder, req.Latitude, req.Longitude, ct);
@@ -200,7 +200,7 @@ internal static class ChargingPlanEndpoints
             var appName = await ResolveChargingAppAsync(db, vehicle.Id, req.AppName, now, ct);
             plan.LocationName = string.IsNullOrWhiteSpace(req.LocationName) ? null : req.LocationName.Trim();
             plan.IsPrivate = req.IsPrivate ?? plan.IsPrivate;
-            plan.AppName = appName;
+            plan.AppName = plan.IsPrivate ? null : appName;
             plan.Latitude = req.Latitude;
             plan.Longitude = req.Longitude;
             plan.City = plan.IsPrivate ? null : await ResolveCityAsync(geocoder, req.Latitude, req.Longitude, ct);
