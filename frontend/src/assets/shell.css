@@ -118,6 +118,39 @@
 /* The page's own buttons (teleported in by ViewHeader) and the bell, as one group. The bell's
    count is the furthest right anything goes: it ends on the cards' right edge, as the menu icon
    starts on their left one. */
+.mobile-topbar__vehicle {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-width: 11rem;
+  line-height: 1.1;
+}
+
+.mobile-topbar__vehicle-name {
+  overflow: hidden;
+  color: var(--color-text);
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mobile-topbar__vehicle-status {
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-size: 0.6rem;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mobile-topbar__version {
+  color: var(--color-text-muted);
+  font-size: 0.55rem;
+  opacity: 0.75;
+  white-space: nowrap;
+}
+
 .mobile-topbar__actions {
   display: flex;
   align-items: center;

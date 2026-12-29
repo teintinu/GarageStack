@@ -632,3 +632,9 @@
   overflow-y: auto;
   overscroll-behavior: contain;
 }
+
+@media (width <= 767px) {
+  .home-header {
+    display: none;
+  }
+}

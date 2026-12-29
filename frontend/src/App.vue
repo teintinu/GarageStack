@@ -30,10 +30,14 @@ import { useFavicon } from '@/composables/useFavicon'
 import { usePageTitle } from '@/composables/usePageTitle'
 import { useScreenWakeLock } from '@/composables/useScreenWakeLock'
 import { usePhoneGpsRecorder } from '@/composables/usePhoneGpsRecorder'
+import { useRefresh } from '@/composables/useRefresh'
 import { useVehicleNotificationTidy } from '@/composables/useVehicleNotificationTidy'
 import { useEscapeKey } from '@/composables/useEscapeKey'
 import { useAvatarPaint } from '@/composables/useAvatarPaint'
 import { mayPlugIn } from '@/utils/vehicleType'
+import { homeMode } from '@/utils/homeMode'
+import { vehicleLabels } from '@/utils/vehicleLabels'
+import { APP_VERSION } from '@/utils/appVersion'
 
 const isDemoMode = import.meta.env.VITE_DEMO_MODE === 'true'
 const demoControlsOpen = ref(false)
@@ -49,6 +53,23 @@ useAvatarPaint(() => auth.username)
 const connection = useConnection()
 const vehicleStore = useVehicleStore()
 const vehicleStatus = computed(() => vehicleStore.currentStatus)
+const {
+  canRefresh: canRefreshTopbar,
+  refreshing: refreshingTopbar,
+  disabled: refreshTopbarDisabled,
+  refresh: refreshTopbar,
+} = useRefresh()
+const activeVehicleLabel = computed(
+  () =>
+    vehicleLabels(vehicleStore.vehicles).find((car) => car.vin === vehicleStore.activeVin)?.label ??
+    null,
+)
+const activeVehicleMode = computed(() =>
+  vehicleStatus.value ? homeMode(vehicleStatus.value) : null,
+)
+const activeVehicleModeLabel = computed(() =>
+  activeVehicleMode.value ? t(`home.modes.${activeVehicleMode.value}`) : '',
+)
 // A plain hybrid never charges from a plug, so its menu has no charge history.
 const showsChargeHistory = computed(() => mayPlugIn(vehicleStore.effectiveVehicleType))
 
@@ -228,9 +249,27 @@ watch(
       >
         <font-awesome-icon :icon="menuOpen ? 'xmark' : 'bars'" />
       </button>
+      <div v-if="route.name === 'home' && activeVehicleLabel" class="mobile-topbar__vehicle">
+        <span class="mobile-topbar__vehicle-name">{{ activeVehicleLabel }}</span>
+        <span v-if="activeVehicleModeLabel" class="mobile-topbar__vehicle-status">
+          {{ activeVehicleModeLabel }}
+        </span>
+      </div>
       <!-- The page's heading, info button and caption, which ViewHeader moves here on a phone. -->
       <div id="mobile-topbar-title" class="mobile-topbar__title" />
       <div class="mobile-topbar__actions">
+        <span v-if="APP_VERSION" class="mobile-topbar__version">{{ APP_VERSION }}</span>
+        <button
+          v-if="route.name === 'home' && canRefreshTopbar"
+          type="button"
+          class="notif-bell mobile-topbar__refresh"
+          :disabled="refreshTopbarDisabled"
+          :aria-label="t('control.refresh')"
+          :title="t('control.refresh')"
+          @click="refreshTopbar"
+        >
+          <font-awesome-icon icon="rotate" :spin="refreshingTopbar" />
+        </button>
         <!-- The page's own buttons, which ViewHeader moves here on a phone. -->
         <div id="mobile-topbar-page-actions" class="mobile-topbar__slot" />
         <button class="notif-bell" :aria-label="notificationsLabel" @click="togglePanel">
