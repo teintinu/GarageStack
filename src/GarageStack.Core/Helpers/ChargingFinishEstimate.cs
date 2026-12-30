@@ -45,4 +45,11 @@ public static class ChargingFinishEstimate
         if (soc >= targetSocPercent - NearCompletionPercent) return true;
         return MinutesRemaining(s, targetSocPercent) is { } minutes && minutes <= NearCompletionMinutes;
     }
+
+    /// <summary>A ten-block charge bar, filled to the nearest tenth, for a push notification body.</summary>
+    public static string ProgressBar(double socPercent)
+    {
+        var filled = (int)Math.Round(Math.Clamp(socPercent, 0, 100) / 10, MidpointRounding.AwayFromZero);
+        return new string('▰', filled) + new string('▱', 10 - filled);
+    }
 }

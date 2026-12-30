@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Globalization;
 using GarageStack.Core.Helpers;
 using GarageStack.Core.Interfaces;
 using GarageStack.Core.Models;
@@ -54,7 +55,17 @@ public sealed class ChargingCompletionService(
             if (_notifiedTarget.TryGetValue(vehicle.Id, out var warnedAbout)
                 && Math.Abs(warnedAbout - target) < 0.001) continue;
 
-            var body = strings["ChargingAlmostCompleteBody", $"{target:F0}"];
+            var soc = snapshot.EvSocPercent.Value;
+            var power = ChargingFinishEstimate.ChargingPowerKw(snapshot);
+            var minutes = ChargingFinishEstimate.MinutesRemaining(snapshot, target);
+            var bar = ChargingFinishEstimate.ProgressBar(soc);
+            var socText = soc.ToString("F0", CultureInfo.CurrentUICulture);
+            var targetText = target.ToString("F0", CultureInfo.CurrentUICulture);
+            var body = power is { } kw && minutes is { } left
+                ? strings["ChargingAlmostCompleteBody", bar, socText,
+                    kw.ToString("F1", CultureInfo.CurrentUICulture),
+                    Math.Ceiling(left).ToString("F0", CultureInfo.CurrentUICulture), targetText]
+                : strings["ChargingAlmostCompleteBodyNoPower", bar, socText, targetText];
             await pushSender.SendToAllAsync(
                 strings["ChargingAlmostCompleteTitle"], body, ct,
                 NotificationCategories.ChargingAlmostComplete, vehicle.Id);

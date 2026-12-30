@@ -121,7 +121,10 @@
     <value>Laden bijna voltooid</value>
   </data>
   <data name="ChargingAlmostCompleteBody" xml:space="preserve">
-    <value>Het laden is bijna klaar, bij {0}%</value>
+    <value>{0} {1}% · {2} kW · ~{3} min · doel {4}%</value>
+  </data>
+  <data name="ChargingAlmostCompleteBodyNoPower" xml:space="preserve">
+    <value>{0} {1}% · doel {2}%</value>
   </data>
   <data name="UnlockedParkedTitle" xml:space="preserve">
     <value>Auto niet vergrendeld</value>

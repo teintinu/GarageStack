@@ -43,4 +43,12 @@ public class ChargingFinishEstimateTests
 
         Assert.False(ChargingFinishEstimate.IsNearCompletion(snapshot, 100));
     }
+
+    [Fact]
+    public void ProgressBar_HasTenBlocksFilledToTheNearestTenth()
+    {
+        Assert.Equal("▰▰▰▰▰▰▱▱▱▱", ChargingFinishEstimate.ProgressBar(60));
+        Assert.Equal("▰▰▰▰▰▰▰▰▱▱", ChargingFinishEstimate.ProgressBar(79.5));
+        Assert.Equal("▰▰▰▰▰▰▰▰▰▰", ChargingFinishEstimate.ProgressBar(100));
+    }
 }

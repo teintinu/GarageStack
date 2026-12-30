@@ -121,7 +121,10 @@
     <value>Carregamento quase concluído</value>
   </data>
   <data name="ChargingAlmostCompleteBody" xml:space="preserve">
-    <value>O carregamento está quase a terminar, ao atingir {0}%</value>
+    <value>{0} {1}% · {2} kW · ~{3} min · alvo {4}%</value>
+  </data>
+  <data name="ChargingAlmostCompleteBodyNoPower" xml:space="preserve">
+    <value>{0} {1}% · alvo {2}%</value>
   </data>
   <data name="UnlockedParkedTitle" xml:space="preserve">
     <value>Carro deixado destrancado</value>
