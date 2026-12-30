@@ -12,6 +12,7 @@ import { useReverseGeocode } from '@/composables/useReverseGeocode'
 import { useChartTheme } from '@/composables/useChartTheme'
 import ManualChargingModal from '@/components/ManualChargingModal.vue'
 import HomeLocationMap from '@/components/HomeLocationMap.vue'
+import BatteryBar from '@/components/BatteryBar.vue'
 import LiveRangeCard from '@/components/LiveRangeCard.vue'
 import {
   usePwaAlertNotifications,
@@ -67,6 +68,8 @@ const planError = ref(false)
 const planApplied = ref(false)
 const planTarget = ref<80 | 100>(80)
 const planAutoStop = ref(true)
+// Only 80 with AutoStop on stops early; otherwise the car or charger ends the charge at 100%.
+const chargeStopAt = computed(() => (planTarget.value === 80 && planAutoStop.value ? 80 : 100))
 const chargeLimitError = ref(false)
 const planHistory = ref<ChargingPlan[]>([])
 const pendingModalPlan = ref<ChargingPlan | null>(null)
@@ -1013,11 +1016,11 @@ async function applyPlan() {
               <span>{{ t('home.batteryTo100') }}</span>
             </div>
           </div>
-          <progress
-            class="home-progress"
-            :value="status.evSocPercent ?? 0"
-            max="100"
-            :aria-label="t('home.soc')"
+          <BatteryBar
+            :value="status.evSocPercent"
+            :charging="mode === 'charging'"
+            :stop-at="chargeStopAt"
+            :label="t('home.soc')"
           />
         </div>
 
@@ -1067,11 +1070,11 @@ async function applyPlan() {
               <span>{{ t('home.batteryTo100') }}</span>
             </div>
           </div>
-          <progress
-            class="home-progress"
-            :value="status.evSocPercent ?? 0"
-            max="100"
-            :aria-label="t('home.soc')"
+          <BatteryBar
+            :value="status.evSocPercent"
+            :charging="mode === 'charging'"
+            :stop-at="chargeStopAt"
+            :label="t('home.soc')"
           />
           <div class="home-grid home-grid--2">
             <div class="home-stat">
