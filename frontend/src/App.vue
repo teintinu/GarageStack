@@ -43,6 +43,7 @@ import { autoLockApi } from '@/services/autoLockApi'
 import { mayPlugIn } from '@/utils/vehicleType'
 import { chargingPowerKw, homeMode } from '@/utils/homeMode'
 import { estimateCharging } from '@/utils/chargingCalculator'
+import { autoStopSoc } from '@/utils/chargeLimit'
 import { formatTime } from '@/utils/format'
 
 const isDemoMode = import.meta.env.VITE_DEMO_MODE === 'true'
@@ -76,12 +77,15 @@ const chargingEndsAt = computed(() => {
   if (!car || activeVehicleMode.value !== 'charging' || car.evSocPercent === null) return null
   const power = chargingPowerKw(car)
   if (power === null) return null
+  const targetSocPercent = chargeLimit.autoStop
+    ? autoStopSoc(chargeLimit.targetSocPercent)
+    : chargeLimit.targetSocPercent
   const estimate = estimateCharging(car.evSocPercent, {
     activationFee: 0,
     pricePerKwh: 0,
     idlePricePerMinute: 0,
     graceMinutes: 0,
-    targetSocPercent: chargeLimit.targetSocPercent,
+    targetSocPercent,
     powerKw: power,
   })
   if (!(estimate.timeMinutes > 0)) return null

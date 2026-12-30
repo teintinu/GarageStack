@@ -46,6 +46,7 @@ import type { ChartData, ChartOptions } from 'chart.js'
 import StatsChartCard from '@/components/StatsChartCard.vue'
 import { useClimateRunStore } from '@/stores/climateRun'
 import { useChargeLimitStore } from '@/stores/chargeLimit'
+import { autoStopSoc } from '@/utils/chargeLimit'
 
 type HomeTab = 'car' | 'charge' | 'range' | 'care'
 
@@ -74,7 +75,9 @@ const activeTab = ref<HomeTab>('car')
 const planError = ref(false)
 const planApplied = ref(false)
 // Only 80 with AutoStop on stops early; otherwise the car or charger ends the charge at 100%.
-const chargeStopAt = computed(() => (planTarget.value === 80 && planAutoStop.value ? 80 : 100))
+const chargeStopAt = computed(() =>
+  planTarget.value === 80 && planAutoStop.value ? autoStopSoc(planTarget.value) : 100,
+)
 const planHistory = ref<ChargingPlan[]>([])
 const pendingModalPlan = ref<ChargingPlan | null>(null)
 const chargeSession = ref<ChargeSession | null>(null)

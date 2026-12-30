@@ -9,13 +9,22 @@ public class ChargeLimitTests
 
     [Theory]
     [InlineData(79.9, 80, true, false)]
-    [InlineData(80, 80, true, true)]
+    [InlineData(80, 80, true, false)]
+    [InlineData(80.8, 80, true, false)]
+    [InlineData(80.9, 80, true, true)]
     [InlineData(85, 80, false, false)]
     [InlineData(100, 100, true, false)]
     public void StopsOnlyWhenTheTargetIsReached_AndAutoStopIsOn(
         double soc, double target, bool autoStop, bool expected)
     {
         Assert.Equal(expected, ChargeLimitPolicy.ShouldStop(soc, target, autoStop));
+    }
+
+    [Fact]
+    public void TheStopThreshold_IsJustBeforeTheNextWholePercent()
+    {
+        Assert.Equal(80.9, ChargeLimitPolicy.StopThreshold(80));
+        Assert.Equal(100, ChargeLimitPolicy.StopThreshold(100));
     }
 
     [Fact]
