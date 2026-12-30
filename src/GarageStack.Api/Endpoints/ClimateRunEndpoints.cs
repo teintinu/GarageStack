@@ -17,6 +17,7 @@ public static class ClimateRunEndpoints
 {
     public const string NoRunCode = "climateRun.none";
     public const string MinutesInvalidCode = "climateRun.minutesInvalid";
+    public const string NotParkedCode = "climateRun.notParked";
 
     public static IEndpointRouteBuilder MapClimateRunEndpoints(this IEndpointRouteBuilder app)
     {
@@ -91,6 +92,42 @@ public static class ClimateRunEndpoints
         })
         .Produces(StatusCodes.Status204NoContent)
         .WithSummary("Stop keeping climate on: the current cycle still runs its course unless climate is switched off");
+
+        group.MapPost("/max", async (
+            HttpContext httpContext, IClimateRunRepository runs, ITelemetryRepository telemetry,
+            VehicleCommandSender sender, ClimateRunBroadcaster broadcaster, CancellationToken ct) =>
+        {
+            var vehicle = httpContext.ResolvedVehicle();
+            var snapshot = await telemetry.GetCurrentStateAsync(vehicle.Id, ct);
+            if (snapshot is not { EngineRunning: false } || (snapshot.Speed ?? 0) >= 1)
+                return ApiProblems.Problem(StatusCodes.Status409Conflict, NotParkedCode,
+                    "The car must be parked to switch climate on at maximum");
+            if (vehicle.SaicUser is null)
+                return ApiProblems.Problem(StatusCodes.Status409Conflict, VehicleCommandSender.AccountUnknownCode,
+                    "SAIC username not yet known for this vehicle");
+
+            foreach (var step in ClimateRefreshPlan.Commands)
+            {
+                var outcome = await sender.SendAsync(vehicle, step.Command, step.Value, ct);
+                if (outcome.Refusal is { } refusal) return ApiProblems.BadRequest(refusal);
+            }
+
+            var now = clock.GetUtcNow().UtcDateTime;
+            var run = await runs.StartAsync(new ClimateRun
+            {
+                VehicleId = vehicle.Id,
+                Mode = ClimateScheduleMode.On,
+                StartedAt = now,
+                CycleStartedAt = now,
+                Until = now.AddMinutes(ClimateRefreshPlan.Minutes),
+            }, ct);
+            await broadcaster.ChangedAsync(vehicle.Id, ct);
+            return Results.Ok(ToDto(run));
+        })
+        .Produces<ClimateRunDto>()
+        .ProducesProblem(StatusCodes.Status409Conflict)
+        .WithBadge(ApiReferenceText.SendsToCarBadge)
+        .WithSummary("While parked, switch climate to maximum cooling (16 °C) for the car's own 10 minutes, then let it switch off");
 
         return app;
     }

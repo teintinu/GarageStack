@@ -1,5 +1,9 @@
 using System.Net;
 using System.Text.Json;
+using GarageStack.Core.Interfaces;
+using GarageStack.Data;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace GarageStack.Tests;
 
@@ -82,5 +86,37 @@ public sealed class AutoLockEndpointTests : ApiHostTests
         var response = await client.GetAsync("/api/vehicles/FAKEVN00000000009/auto-lock", ct);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task ALockFromTheApp_IsRememberedForTheWorker_AndUnlockingClearsIt()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var factory = CreatePasswordOnlyFactory();
+        using var client = CreateClient(factory);
+        await PasswordLoginAsync(client, ct);
+        var commands = $"/api/vehicles/{DemoVin}/commands";
+
+        var locked = await client.PostAsJsonAsync($"{commands}/lock", new { value = "True" }, ct);
+
+        Assert.Equal(HttpStatusCode.OK, locked.StatusCode);
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var vehicleId = await db.Vehicles.Where(v => v.Vin == DemoVin).Select(v => v.Id).SingleAsync(ct);
+            var rule = await scope.ServiceProvider.GetRequiredService<IAutoLockRuleRepository>().GetAsync(vehicleId, ct);
+            Assert.NotNull(rule?.LockRequestedAt);
+        }
+
+        var unlocked = await client.PostAsJsonAsync($"{commands}/lock", new { value = "False" }, ct);
+
+        Assert.Equal(HttpStatusCode.OK, unlocked.StatusCode);
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var vehicleId = await db.Vehicles.Where(v => v.Vin == DemoVin).Select(v => v.Id).SingleAsync(ct);
+            var rule = await scope.ServiceProvider.GetRequiredService<IAutoLockRuleRepository>().GetAsync(vehicleId, ct);
+            Assert.Null(rule?.LockRequestedAt);
+        }
     }
 }

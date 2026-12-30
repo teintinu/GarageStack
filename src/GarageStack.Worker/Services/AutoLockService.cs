@@ -40,8 +40,10 @@ public sealed class AutoLockService(
 
         foreach (var vehicle in await rules.GetEnabledAsync(ct))
         {
-            if (vehicle.AutoLock is not { } rule || vehicle.LastParkedAt is not { } parkedAt
-                || rule.HandledParkedAt == parkedAt) continue;
+            if (vehicle.AutoLock is not { } rule || vehicle.LastParkedAt is not { } parkedAt) continue;
+            // Only a lock that went through ends this parking. A refused or unanswered one is
+            // tried again on the next pass, until the car reports itself locked.
+            if (rule.HandledParkedAt == parkedAt && rule.LastOutcome is null or AutoLockOutcome.Locked) continue;
 
             var snapshot = await telemetry.GetMergedLatestAsync(vehicle.Id, ct);
             // Without what the car does not have or report, as the parked alerts read the polls.
@@ -58,6 +60,7 @@ public sealed class AutoLockService(
             }
             if (decision is not { State: AutoLockState.Due, Trigger: { } trigger }) continue;
 
+            var retrying = rule.HandledParkedAt == parkedAt && rule.LastOutcome != AutoLockOutcome.Locked;
             // Recorded as unanswered until the car answers: a restart in between leaves it so.
             var claimed = await rules.TryClaimAsync(rule, r =>
             {
@@ -67,7 +70,7 @@ public sealed class AutoLockService(
                 r.LastOutcome = AutoLockOutcome.NoAnswer;
                 r.LastDetail = null;
             }, ct);
-            if (claimed) await runner.RunAsync(vehicle, trigger, ct);
+            if (claimed) await runner.RunAsync(vehicle, trigger, ct, notifyFailure: !retrying);
         }
     }
 

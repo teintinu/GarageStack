@@ -33,6 +33,11 @@ public class ChargingPlan
     public double? AppEnergyKwh { get; set; }
     public double? TotalCost { get; set; }
     public bool TargetReached { get; set; }
+    /// <summary>
+    /// When the monitor last asked the car to stop at the target. It keeps asking until charging
+    /// reports stopped, so one refused or missed command does not leave the charge running.
+    /// </summary>
+    public DateTime? StopRequestedAt { get; set; }
     public string? StopReason { get; set; }
     /// <summary>Entered by hand as a past charge, not created from a live session.</summary>
     public bool IsManual { get; set; }

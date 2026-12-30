@@ -57,6 +57,8 @@ try
     // Walk-away locking: a car parked and left unlocked is locked by the Worker, through the Api.
     builder.Services.AddSingleton<AutoLockRunner>();
     builder.Services.AddHostedService<AutoLockService>();
+    // A lock asked for from the app is sent again by the Worker until the car reports it locked.
+    builder.Services.AddHostedService<LockRequestService>();
 
     var retention = TelemetryRetentionOptions.From(builder.Configuration);
     if (retention.FullDetailDays is { } fullDetailDays)

@@ -32,7 +32,9 @@ primeiro o `deploy/.env.production`. Segredos obrigatórios:
 
 ## Depois de mudar código do backend
 
-O manifesto usa a imagem local `garagestack-api:teintinu`. Depois de alterar a API:
+O manifesto usa as imagens locais `garagestack-api:teintinu` e
+`garagestack-worker:teintinu`. O script `agent-deploy.sh` monta e importa as duas, além do
+frontend; com `--api-only` ele publica API e Worker. Depois de alterar a API manualmente:
 
 ```bash
 ./deploy/build-api-image.sh
@@ -42,6 +44,10 @@ O manifesto usa a imagem local `garagestack-api:teintinu`. Depois de alterar a A
 O build importa a imagem nos dois nós (control plane e worker); sem isso o pod pode ficar em
 `ErrImagePull` quando o agendador escolhe o nó que não tem a imagem. A API roda as migrações do
 banco ao iniciar.
+
+Depois de alterar o Worker, use `./deploy/agent-deploy.sh --api-only --skip-tests` (ou o deploy
+completo): ele monta a imagem local do Worker, importa nos dois nós e reinicia o deployment.
+Antes a imagem do Worker vinha do GHCR e alterações locais não eram publicadas.
 
 Depois de mudar o frontend/PWA:
 

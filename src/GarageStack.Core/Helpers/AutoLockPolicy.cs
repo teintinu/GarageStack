@@ -70,7 +70,11 @@ public static class AutoLockPolicy
     {
         if (vehicle.AutoLock is not { Enabled: true } rule || vehicle.LastParkedAt is not { } parkedAt || engineRunning != false)
             return new(AutoLockState.Off);
-        if (rule.HandledParkedAt == parkedAt) return new(AutoLockState.Handled);
+        // A lock that was refused or went unanswered is not handled: the Worker keeps trying
+        // until the car reports itself locked. A lock from before this rule recorded an outcome
+        // counts as handled, as it did when it was written.
+        if (rule.HandledParkedAt == parkedAt && rule.LastOutcome is null or AutoLockOutcome.Locked)
+            return new(AutoLockState.Handled);
 
         // Only polls since parking: one from the drive says nothing about a driver walking away,
         // and would let the five minutes of polls start before the car even stopped.

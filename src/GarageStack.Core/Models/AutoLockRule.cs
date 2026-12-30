@@ -44,6 +44,19 @@ public class AutoLockRule
     public string? LastDetail { get; set; }
 
     /// <summary>
+    /// When the user asked for the car to be locked from the app, or null when no such request is
+    /// waiting. The Worker keeps sending the lock until the car reports itself locked, whatever
+    /// the walk-away rule says.
+    /// </summary>
+    public DateTime? LockRequestedAt { get; set; }
+
+    /// <summary>When the Worker last sent the requested lock.</summary>
+    public DateTime? LockLastAttemptAt { get; set; }
+
+    /// <summary>How many times the Worker sent the requested lock.</summary>
+    public int LockAttempts { get; set; }
+
+    /// <summary>
     /// Bumped on every save. The Api (settings) and the Worker (claiming a lock, recording how it
     /// went) both write the row, and this keeps either from overwriting the other unseen.
     /// </summary>

@@ -5986,6 +5986,102 @@
         ]
       }
     },
+    "/api/vehicles/{vin}/climate-run/max": {
+      "post": {
+        "tags": [
+          "Climate runs"
+        ],
+        "summary": "While parked, switch climate to maximum cooling (16 °C) for the car's own 10 minutes, then let it switch off",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClimateRunDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the API token is unknown or revoked."
+          },
+          "403": {
+            "description": "`token.readOnly`: An API token can only read; sign in to change anything.\n\n`csrf.originNotAllowed`: sent from a page on an address that is not CORS_ORIGIN.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "title": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "status": {
+                      "type": [
+                        "null",
+                        "integer"
+                      ],
+                      "format": "int32"
+                    },
+                    "detail": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "instance": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Why, as a code that stays the same between releases, such as trip.changed. detail says it in English."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests from this address; wait a minute and try again."
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-badges": [
+          {
+            "name": "Sends to the car"
+          }
+        ]
+      }
+    },
     "/api/vehicles/{vin}/auto-lock": {
       "get": {
         "tags": [
@@ -6766,6 +6862,147 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ChargingPlanDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "401": {
+            "description": "Not signed in, or the API token is unknown or revoked."
+          },
+          "403": {
+            "description": "`token.readOnly`: An API token can only read; sign in to change anything.\n\n`csrf.originNotAllowed`: sent from a page on an address that is not CORS_ORIGIN.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "title": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "status": {
+                      "type": [
+                        "null",
+                        "integer"
+                      ],
+                      "format": "int32"
+                    },
+                    "detail": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "instance": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Why, as a code that stays the same between releases, such as trip.changed. detail says it in English."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests from this address; wait a minute and try again."
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/api/vehicles/{vin}/charge-limit": {
+      "get": {
+        "tags": [
+          "Charging limit"
+        ],
+        "summary": "The car's saved charging limit and automatic stop, as every browser sees it",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChargeLimitDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "401": {
+            "description": "Not signed in, or the API token is unknown or revoked."
+          },
+          "429": {
+            "description": "Too many requests from this address; wait a minute and try again."
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "x-badges": [
+          {
+            "name": "Read-only token"
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Charging limit"
+        ],
+        "summary": "Save the charging limit every browser reads; the server enforces it without the page open",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChargeLimitRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChargeLimitDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -9519,6 +9756,27 @@
             ],
             "description": "The gateway's reason when the last lock failed, as it gave it."
           },
+          "lockRequestedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When the user asked for the car to be locked from the app, or null when no such request is\nwaiting. The Worker keeps sending the lock until the car reports itself locked, whatever\nthe walk-away rule says.",
+            "format": "date-time"
+          },
+          "lockLastAttemptAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When the Worker last sent the requested lock.",
+            "format": "date-time"
+          },
+          "lockAttempts": {
+            "type": "integer",
+            "description": "How many times the Worker sent the requested lock.",
+            "format": "int32"
+          },
           "version": {
             "type": "integer",
             "description": "Bumped on every save. The Api (settings) and the Worker (claiming a lock, recording how it\nwent) both write the row, and this keeps either from overwriting the other unseen.",
@@ -9564,6 +9822,42 @@
           }
         },
         "description": "The account's calendar link, as Settings shows it."
+      },
+      "ChargeLimitDto": {
+        "required": [
+          "targetSocPercent",
+          "autoStop"
+        ],
+        "type": "object",
+        "properties": {
+          "targetSocPercent": {
+            "type": "number",
+            "description": "Stop the charge at this state of charge, 50 to 100.",
+            "format": "double"
+          },
+          "autoStop": {
+            "type": "boolean",
+            "description": "Whether the server stops the charge at the target; always false at 100%."
+          }
+        },
+        "description": "The charging limit as both the page and the server see it."
+      },
+      "ChargeLimitRequest": {
+        "required": [
+          "targetSocPercent",
+          "autoStop"
+        ],
+        "type": "object",
+        "properties": {
+          "targetSocPercent": {
+            "type": "number",
+            "format": "double"
+          },
+          "autoStop": {
+            "type": "boolean"
+          }
+        },
+        "description": "A charging limit to save."
       },
       "ChargeSession": {
         "required": [
@@ -15167,6 +15461,10 @@
     {
       "name": "Charging apps",
       "description": "The user's charging app names and the credit balance kept for each. Charges link to an app by name."
+    },
+    {
+      "name": "Charging limit",
+      "description": "The charging limit and automatic stop saved per car, shared by every browser and enforced by the server."
     },
     {
       "name": "Charging plans",

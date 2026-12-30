@@ -74,6 +74,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IClimateScheduleRepository, ClimateScheduleRepository>();
         services.AddScoped<IClimateRunRepository, ClimateRunRepository>();
         services.AddScoped<IAutoLockRuleRepository, AutoLockRuleRepository>();
+        services.AddScoped<IChargeLimitRuleRepository, ChargeLimitRuleRepository>();
         services.AddScoped<ICommutePlaceRepository, CommutePlaceRepository>();
         services.AddScoped<IFavouriteRouteRepository, FavouriteRouteRepository>();
         services.AddScoped<IMaintenanceRepository, MaintenanceRepository>();

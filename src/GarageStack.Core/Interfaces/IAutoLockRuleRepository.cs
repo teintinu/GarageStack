@@ -21,6 +21,9 @@ public interface IAutoLockRuleRepository
     /// <summary>The cars whose rule is switched on, each with its rule.</summary>
     Task<IReadOnlyList<Vehicle>> GetEnabledAsync(CancellationToken ct = default);
 
+    /// <summary>The cars with a lock requested from the app still waiting, each with its rule.</summary>
+    Task<IReadOnlyList<Vehicle>> GetPendingLocksAsync(CancellationToken ct = default);
+
     /// <summary>
     /// Applies <paramref name="claim"/> to <paramref name="read"/> (the rule as it was read) and
     /// saves, unless the rule was saved since. False then, and nothing is sent: the next pass reads

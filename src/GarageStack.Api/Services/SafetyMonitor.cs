@@ -1,3 +1,4 @@
+using GarageStack.Core.Helpers;
 using GarageStack.Core.Interfaces;
 using GarageStack.Core.Models;
 using GarageStack.Data;
@@ -18,6 +19,9 @@ internal sealed class SafetyMonitor(
 {
     private static readonly TimeSpan DecisionWindow = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(2);
+    // A stop the car refused or missed is sent again no sooner than this, so a charge that is
+    // slow to report itself stopped does not flood the car with stop commands.
+    private static readonly TimeSpan StopRetryInterval = TimeSpan.FromSeconds(30);
 
     private readonly object _gate = new();
     private readonly Dictionary<int, VehicleState> _states = new();
@@ -221,6 +225,8 @@ internal sealed class SafetyMonitor(
             .Where(p => p.VehicleId == vehicle.Id && p.EndedAt == null)
             .OrderByDescending(p => p.Id)
             .FirstOrDefaultAsync(ct);
+        var limit = await db.ChargeLimitRules.AsNoTracking()
+            .FirstOrDefaultAsync(r => r.VehicleId == vehicle.Id, ct);
         if (active is null)
         {
             if (snapshot.IsCharging != true) return;
@@ -231,8 +237,8 @@ internal sealed class SafetyMonitor(
                 StartedAt = now,
                 ChargingStartedAt = now,
                 StartSocPercent = snapshot.EvSocPercent ?? 0,
-                TargetSocPercent = 100,
-                AutoStop = false,
+                TargetSocPercent = limit?.TargetSocPercent ?? ChargeLimitLimits.DefaultTargetSocPercent,
+                AutoStop = limit?.AutoStop ?? ChargeLimitLimits.DefaultAutoStop,
                 ChargerType = power > ChargingPlanLimits.SlowChargingMaxKw ? "fast" : "slow",
                 StartPowerKw = power,
                 ActivationFee = 0,
@@ -246,8 +252,17 @@ internal sealed class SafetyMonitor(
                 IsPending = true,
                 UpdatedAt = now,
             };
+            await ChargingPlaceHistory.ApplyAsync(db, active, ct);
             db.ChargingPlans.Add(active);
             return;
+        }
+
+        // The saved limit is authoritative for every browser. A plan saved before the limit
+        // existed remains the fallback when no limit has been saved yet.
+        if (limit is not null)
+        {
+            active.TargetSocPercent = limit.TargetSocPercent;
+            active.AutoStop = limit.AutoStop;
         }
 
         if (snapshot.IsCharging == true)
@@ -261,17 +276,22 @@ internal sealed class SafetyMonitor(
                 active.TargetReached = true;
                 // At 100% the charger and the car end the charge themselves; only a lower
                 // target (80% in the app) asks the backend to send the stop command.
-                if (active.AutoStop && active.TargetSocPercent < 100)
+                if (ChargeLimitPolicy.ShouldStop(soc, active.TargetSocPercent, active.AutoStop))
                 {
-                    Finalize(active, snapshot, now, "target");
-                    dueCommands.Add((vehicle, [("charging", "false")], "alvo de carga"));
+                    // Keep the plan open until the car reports charging stopped, and retry the
+                    // stop on later passes if the car refused or did not act on it.
+                    if (ChargeLimitPolicy.StopDue(active.StopRequestedAt, now, StopRetryInterval))
+                    {
+                        active.StopRequestedAt = now;
+                        dueCommands.Add((vehicle, [("charging", "false")], "alvo de carga"));
+                    }
                 }
             }
             return;
         }
 
         if (active.ChargingStartedAt is not null)
-            Finalize(active, snapshot, now, "stopped");
+            Finalize(active, snapshot, now, active.StopRequestedAt is not null ? "target" : "stopped");
     }
 
     private static void Finalize(ChargingPlan plan, TelemetrySnapshot snapshot, DateTime now, string reason)

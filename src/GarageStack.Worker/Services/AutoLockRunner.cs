@@ -31,13 +31,21 @@ public sealed class AutoLockRunner(
     internal TimeSpan BusyRetryDelay { get; init; } = BusyCarRetry.DefaultDelay;
 
     /// <summary>Locks <paramref name="vehicle"/>, found left unlocked by <paramref name="trigger"/>.</summary>
-    public async Task<AutoLockOutcome> RunAsync(Vehicle vehicle, AutoLockTrigger trigger, CancellationToken ct)
+    /// <param name="vehicle">The car to lock.</param>
+    /// <param name="trigger">What told the Worker the driver had gone.</param>
+    /// <param name="ct">Cancels the command.</param>
+    /// <param name="notifyFailure">
+    /// Whether a refusal or unanswered lock sends the "left unlocked" push. A retry for the same
+    /// parking stays quiet after the first failure, so the user is not told every minute.
+    /// </param>
+    public async Task<AutoLockOutcome> RunAsync(
+        Vehicle vehicle, AutoLockTrigger trigger, CancellationToken ct, bool notifyFailure = true)
     {
         // Sent by nobody in particular, so the line names what sent it instead.
         _commandLog.LogInformation("Command {Command}={Value} sent for VIN={Vin} by walk-away locking ({Trigger})",
             LockCommand, LockValue, LogRedaction.Vin(vehicle.Vin), trigger);
 
-        var answer = await SendAsync(vehicle, ct);
+        var answer = await SendAsync(vehicle, locked: true, ct);
         var outcome = answer switch
         {
             { Answered: true, Success: true } => AutoLockOutcome.Locked,
@@ -47,17 +55,41 @@ public sealed class AutoLockRunner(
         _logger.LogInformation("Walk-away locking of vehicleId={VehicleId}: {Outcome}", vehicle.Id, outcome);
 
         await RecordAsync(vehicle.Id, outcome, answer.Detail, ct);
-        var (category, title, body) = BuildNotification(outcome, strings);
-        await pushSender.SendToAllAsync(title, body, ct, category, vehicle.Id);
+        if (outcome == AutoLockOutcome.Locked || notifyFailure)
+        {
+            var (category, title, body) = BuildNotification(outcome, strings);
+            await pushSender.SendToAllAsync(title, body, ct, category, vehicle.Id);
+        }
         return outcome;
     }
 
-    private Task<CommandAnswer> SendAsync(Vehicle vehicle, CancellationToken ct)
+    /// <summary>
+    /// Sends a lock the user asked for from the app. The caller keeps the request and calls this
+    /// again until the car reports itself locked; nothing is recorded as a walk-away outcome.
+    /// </summary>
+    public async Task<AutoLockOutcome> RunRequestAsync(Vehicle vehicle, bool locked, CancellationToken ct)
+    {
+        var value = locked ? LockValue : "False";
+        _commandLog.LogInformation("Command {Command}={Value} sent for VIN={Vin} by the app lock request",
+            LockCommand, value, LogRedaction.Vin(vehicle.Vin));
+
+        var answer = await SendAsync(vehicle, locked, ct);
+        var outcome = answer switch
+        {
+            { Answered: true, Success: true } => AutoLockOutcome.Locked,
+            { Answered: true } => AutoLockOutcome.Failed,
+            _ => AutoLockOutcome.NoAnswer,
+        };
+        _logger.LogInformation("Requested lock of vehicleId={VehicleId}: {Outcome}", vehicle.Id, outcome);
+        return outcome;
+    }
+
+    private Task<CommandAnswer> SendAsync(Vehicle vehicle, bool locked, CancellationToken ct)
     {
         // Until the car's account is known, no command can be addressed to it.
         if (vehicle.SaicUser is null) return Task.FromResult(new CommandAnswer(true, false, null));
 
-        return commands.SendWhenFreeAsync(vehicle.Vin, LockCommand, LockValue, BusyRetryDelay, time,
+        return commands.SendWhenFreeAsync(vehicle.Vin, LockCommand, locked ? LockValue : "False", BusyRetryDelay, time,
             retry => _logger.LogInformation(
                 "Walk-away locking of vehicleId={VehicleId}: the car was busy, sending the lock again in {Seconds}s ({Retry}/{Retries})",
                 vehicle.Id, BusyRetryDelay.TotalSeconds, retry, BusyCarRetry.Retries),

@@ -29,6 +29,8 @@ public sealed class AutoLockServiceTests : IDisposable
     private readonly FakeCommandClient _car = new();
     private readonly FakePushSender _push = new();
     private readonly AutoLockService _service;
+    private readonly AutoLockRunner _runner;
+    private readonly LockRequestService _lockRequests;
 
     public AutoLockServiceTests()
     {
@@ -41,11 +43,16 @@ public sealed class AutoLockServiceTests : IDisposable
             .AddScoped<IPhonePositionRepository, PhonePositionRepository>()
             .BuildServiceProvider();
         var scopes = _services.GetRequiredService<IServiceScopeFactory>();
-        var runner = new AutoLockRunner(scopes, _car, _push, WorkerLocalizer.Notifications(), _clock, NullLoggerFactory.Instance)
+        _runner = new AutoLockRunner(scopes, _car, _push, WorkerLocalizer.Notifications(), _clock, NullLoggerFactory.Instance)
         {
             BusyRetryDelay = TimeSpan.Zero,
         };
-        _service = new AutoLockService(NullLogger<AutoLockService>.Instance, scopes, runner, new DawarichOptions(), _clock);
+        _service = new AutoLockService(NullLogger<AutoLockService>.Instance, scopes, _runner, new DawarichOptions(), _clock);
+        _lockRequests = new LockRequestService(
+            NullLogger<LockRequestService>.Instance, scopes, _runner, _clock)
+        {
+            RetryDelay = TimeSpan.Zero,
+        };
     }
 
     public void Dispose() => _services.Dispose();
@@ -146,6 +153,54 @@ public sealed class AutoLockServiceTests : IDisposable
         var push = Assert.Single(_push.Sent);
         Assert.Equal(NotificationCategories.UnlockedParked, push.Category);
         Assert.Equal("Your car is parked and unlocked, and locking it automatically did not work", push.Body);
+    }
+
+    [Fact]
+    public async Task ARefusedLock_KeepsTrying_UntilItLocks_WithoutRepeatingTheFailureAlert()
+    {
+        _car.Answers["lock"] = new CommandAnswer(true, false, "Failed: vehicle is not reachable");
+        var vehicleId = await ParkAsync();
+
+        await _service.RunPassAsync(Ct);
+        _clock.Advance(TimeSpan.FromMinutes(1));
+        await _service.RunPassAsync(Ct);
+
+        Assert.Equal(2, _car.Sent.Count);
+        Assert.Equal(AutoLockOutcome.Failed, (await RuleAsync(vehicleId)).LastOutcome);
+        Assert.Single(_push.Sent);
+
+        _clock.Advance(TimeSpan.FromMinutes(1));
+        _car.Answers["lock"] = new CommandAnswer(true, true, null);
+        await _service.RunPassAsync(Ct);
+
+        Assert.Equal(3, _car.Sent.Count);
+        Assert.Equal(AutoLockOutcome.Locked, (await RuleAsync(vehicleId)).LastOutcome);
+        Assert.Equal([NotificationCategories.UnlockedParked, NotificationCategories.AutoLocked],
+            _push.Sent.Select(p => p.Category));
+    }
+
+    [Fact]
+    public async Task ALockAskedForFromTheApp_IsRetriedUntilTheCarLocks()
+    {
+        _car.Answers["lock"] = new CommandAnswer(true, false, "Failed: vehicle is powered on");
+        var vehicleId = await ParkAsync(r =>
+        {
+            r.Enabled = false;
+            r.LockRequestedAt = ParkedAt.AddMinutes(7);
+            r.LockLastAttemptAt = ParkedAt.AddMinutes(7);
+        });
+
+        await _lockRequests.RunPassAsync(Ct);
+
+        Assert.Equal([("lock", "True")], _car.Sent);
+        Assert.NotNull((await RuleAsync(vehicleId)).LockRequestedAt);
+        Assert.Empty(_push.Sent);
+
+        _car.Answers["lock"] = new CommandAnswer(true, true, null);
+        await _lockRequests.RunPassAsync(Ct);
+
+        Assert.Equal(2, _car.Sent.Count);
+        Assert.Null((await RuleAsync(vehicleId)).LockRequestedAt);
     }
 
     [Fact]

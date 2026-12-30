@@ -25,14 +25,15 @@ import {
   type ChargingPlan,
   type ChargingPlanChargerType,
 } from '@/services/chargingPlanApi'
+import { chargeLimitApi } from '@/services/chargeLimitApi'
 import { maintenanceApi, type MaintenanceItem } from '@/services/maintenanceApi'
 import { mapApi } from '@/services/mapApi'
 import { vehicleApi, type ChargeSession, type DailyStat } from '@/services/vehicleApi'
 import { chargingPowerKw, homeMode, secondsLeft, type HomeMode } from '@/utils/homeMode'
 import { RANGE_MODEL, auxPowerKw, rangeCalibration, rangeEstimates } from '@/utils/rangeModel'
-import { chargerTypeForPower, defaultTargetSoc, estimateCharging } from '@/utils/chargingCalculator'
+import { chargerTypeForPower, estimateCharging } from '@/utils/chargingCalculator'
 import { formatCurrency } from '@/utils/currency'
-import { formatDate, formatNumber, numberLocale } from '@/utils/format'
+import { formatDate, formatNumber, formatTime, numberLocale } from '@/utils/format'
 import { priceStats } from '@/utils/priceStats'
 import { newestFinishedCharges, newestPendingCharges } from '@/utils/chargingPlans'
 import { formatDurationMs } from '@/utils/tripRows'
@@ -42,6 +43,7 @@ import { lastReportAt } from '@/utils/dataFreshness'
 import type { Quantity } from '@/utils/units'
 import type { ChartData, ChartOptions } from 'chart.js'
 import StatsChartCard from '@/components/StatsChartCard.vue'
+import { useClimateRunStore } from '@/stores/climateRun'
 
 type HomeTab = 'car' | 'charge' | 'range' | 'care'
 
@@ -52,6 +54,7 @@ const chartTheme = useChartTheme()
 const store = useVehicleStore()
 const units = useUnits()
 const settings = useUiSettingsStore()
+const climateRun = useClimateRunStore()
 const { send } = useVehicleCommand()
 const { refresh: refreshCar, refreshing, canRefresh } = useRefresh()
 const now = useNow(1000)
@@ -64,7 +67,9 @@ const planError = ref(false)
 const planApplied = ref(false)
 const planTarget = ref<80 | 100>(80)
 const planAutoStop = ref(true)
-const targetTouched = ref(false)
+const chargeLimitError = ref(false)
+const maxClimateError = ref(false)
+const maxClimateStarting = ref(false)
 const planHistory = ref<ChargingPlan[]>([])
 const pendingModalPlan = ref<ChargingPlan | null>(null)
 const chargeSession = ref<ChargeSession | null>(null)
@@ -170,6 +175,14 @@ const status = computed(() => store.currentStatus)
 const vin = computed(() => store.activeVin)
 const mode = computed<HomeMode | null>(() => (status.value ? homeMode(status.value) : null))
 const modeTitle = computed(() => (mode.value ? t(`home.modes.${mode.value}`) : ''))
+// The server only accepts the maximum refresh while the car reports itself parked.
+const canMaxClimate = computed(
+  () => status.value?.engineRunning === false && (status.value.speed ?? 0) < 1,
+)
+const maxClimateRun = computed(() => {
+  const run = climateRun.active
+  return run && Date.parse(run.until) > now.value ? run : null
+})
 const modeIcon = computed(() => {
   switch (mode.value) {
     case 'charging':
@@ -509,6 +522,41 @@ async function fetchPlans() {
   }
 }
 
+async function fetchChargeLimit() {
+  if (!vin.value) return
+  const car = vin.value
+  try {
+    const limit = await chargeLimitApi.get(car)
+    if (vin.value !== car) return
+    planTarget.value = limit.targetSocPercent >= 100 ? 100 : 80
+    planAutoStop.value = limit.autoStop
+    chargeLimitError.value = false
+  } catch {
+    // Keeps the last known limit; the user sees the save error if they try to change it.
+  }
+}
+
+async function saveChargeLimit() {
+  if (!vin.value) return
+  const car = vin.value
+  const target = planTarget.value
+  const autoStop = planAutoStop.value
+  try {
+    const saved = await chargeLimitApi.save(car, {
+      targetSocPercent: target,
+      autoStop,
+    })
+    if (vin.value !== car) return
+    if (planTarget.value === target && planAutoStop.value === autoStop) {
+      planTarget.value = saved.targetSocPercent >= 100 ? 100 : 80
+      planAutoStop.value = saved.autoStop
+    }
+    chargeLimitError.value = false
+  } catch {
+    chargeLimitError.value = true
+  }
+}
+
 async function fetchMaintenance() {
   if (!vin.value) return
   try {
@@ -558,10 +606,12 @@ async function load() {
   await Promise.all([
     fetchAlerts(),
     fetchPlans(),
+    fetchChargeLimit(),
     fetchMaintenance(),
     fetchStats(),
     fetchChargeSession(),
     fetchChargingApps(),
+    vin.value ? climateRun.fetchRun(vin.value) : Promise.resolve(),
   ])
   maybeAutoRefresh()
 }
@@ -584,6 +634,7 @@ onMounted(() => {
   }, 10_000)
   slowTimer = setInterval(() => {
     void fetchPlans()
+    void fetchChargeLimit()
     void fetchMaintenance()
     void fetchStats()
     if (mode.value === 'charging') void fetchChargeSession()
@@ -627,9 +678,11 @@ watch(vin, () => {
   void fetchAlerts()
   void fetchStatus()
   void fetchPlans()
+  void fetchChargeLimit()
   void fetchMaintenance()
   void fetchStats()
   void fetchChargingApps()
+  if (vin.value) void climateRun.fetchRun(vin.value)
 })
 
 watch(
@@ -644,7 +697,6 @@ watch(
 
 watch(mode, (current, previous) => {
   if (current === 'charging' && previous !== 'charging') {
-    targetTouched.value = false
     void fetchChargeSession()
     syncChargeBaseline()
   }
@@ -653,17 +705,6 @@ watch(mode, (current, previous) => {
 watch(
   [() => status.value?.chargingLastStartAt, () => batteryEnergy.value?.current ?? null],
   () => syncChargeBaseline(),
-  { immediate: true },
-)
-
-watch(
-  [mode, chargerType],
-  ([current, type]) => {
-    if (current !== 'charging' || targetTouched.value) return
-    const target = defaultTargetSoc(type)
-    planTarget.value = target
-    if (target === 100) planAutoStop.value = false
-  },
   { immediate: true },
 )
 
@@ -685,6 +726,13 @@ function formatPercent(value: number | null, decimals = 0): string {
 
 function openPending(plan: ChargingPlan) {
   pendingModalPlan.value = plan
+}
+
+function pendingActionLabel(plan: ChargingPlan): string {
+  if (plan.endedAt !== null) return t('home.completePending')
+  return plan.isPrivate || plan.locationName?.trim() || plan.appName?.trim()
+    ? t('home.pendingReview')
+    : t('home.pendingDetails')
 }
 
 function closePending() {
@@ -785,9 +833,9 @@ function dueLabel(value: string): string {
 }
 
 function selectTarget(value: 80 | 100) {
-  targetTouched.value = true
   planTarget.value = value
   if (value === 100) planAutoStop.value = false
+  void saveChargeLimit()
 }
 
 async function runCommand(command: string, value: string) {
@@ -803,6 +851,23 @@ async function lockNow() {
 
 async function stopCharging() {
   await runCommand('charging', 'false')
+}
+
+async function startMaxClimate() {
+  if (!vin.value || maxClimateStarting.value) return
+  maxClimateError.value = false
+  maxClimateStarting.value = true
+  try {
+    const started = await climateRun.startMax(vin.value)
+    if (!started) maxClimateError.value = true
+  } finally {
+    maxClimateStarting.value = false
+  }
+}
+
+async function stopClimate() {
+  maxClimateError.value = false
+  await runCommand('climate', 'off')
 }
 
 async function cancelAlert(alert: SafetyAlert) {
@@ -985,6 +1050,35 @@ async function applyPlan() {
 
         <HomeLocationMap />
 
+        <section v-if="canMaxClimate" class="card home-climate">
+          <h2>{{ t('home.maxClimateTitle') }}</h2>
+          <p class="home-note">{{ t('home.maxClimateHint') }}</p>
+          <p v-if="maxClimateRun" class="home-note">
+            {{ t('home.maxClimateActive', { time: formatTime(maxClimateRun.until) }) }}
+          </p>
+          <div class="home-actions">
+            <button
+              type="button"
+              class="btn btn-primary"
+              :disabled="maxClimateStarting || store.anySending"
+              @click="startMaxClimate"
+            >
+              <font-awesome-icon icon="snowflake" />
+              {{ maxClimateStarting ? t('control.pending') : t('home.maxClimateStart') }}
+            </button>
+            <button
+              v-if="maxClimateRun"
+              type="button"
+              class="btn btn-secondary"
+              :disabled="store.anySending"
+              @click="stopClimate"
+            >
+              {{ t('home.maxClimateStop') }}
+            </button>
+          </div>
+          <p v-if="maxClimateError" class="home-error">{{ t('home.maxClimateError') }}</p>
+        </section>
+
         <section v-if="carIssues.length > 0" class="card home-issues">
           <h2>{{ t('home.issuesTitle') }}</h2>
           <ul class="home-issue-list">
@@ -1066,7 +1160,7 @@ async function applyPlan() {
                 </span>
               </div>
               <button type="button" class="btn btn-primary btn-sm" @click="openPending(plan)">
-                {{ plan.endedAt === null ? t('home.pendingDetails') : t('home.completePending') }}
+                {{ pendingActionLabel(plan) }}
               </button>
             </li>
           </ul>
@@ -1119,7 +1213,7 @@ async function applyPlan() {
               </button>
             </div>
             <label v-if="planTarget < 100" class="home-plan__toggle">
-              <input v-model="planAutoStop" type="checkbox" />
+              <input v-model="planAutoStop" type="checkbox" @change="saveChargeLimit" />
               <span>{{ t('home.autoStop', { target: planTarget }) }}</span>
             </label>
             <span v-else class="home-plan__toggle home-plan__toggle--note">
@@ -1173,6 +1267,7 @@ async function applyPlan() {
           </div>
           <p v-if="planApplied" class="home-success">{{ t('home.planApplied') }}</p>
           <p v-if="planError" class="home-error">{{ t('home.planError') }}</p>
+          <p v-if="chargeLimitError" class="home-error">{{ t('home.chargeLimitError') }}</p>
         </section>
 
         <div v-if="priceHistoryStats" class="card home-price-stats">

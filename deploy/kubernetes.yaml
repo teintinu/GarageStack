@@ -603,7 +603,7 @@ spec:
     spec:
       containers:
         - name: worker
-          image: ghcr.io/joszz/garagestack-worker:0.38.1
+          image: garagestack-worker:teintinu
           envFrom:
             - configMapRef:
                 name: garagestack-config

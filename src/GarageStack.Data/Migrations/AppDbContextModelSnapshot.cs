@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227093107_AddChargingPlanPrivate";
+    public override string LastMigrationId => "20261230004856_AddChargeLimitAndLockRetry";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -171,6 +171,15 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(16)
                     .HasColumnType("character varying(16)");
 
+                b.Property<int>("LockAttempts")
+                    .HasColumnType("integer");
+
+                b.Property<DateTime?>("LockLastAttemptAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTime?>("LockRequestedAt")
+                    .HasColumnType("timestamp with time zone");
+
                 b.Property<int>("PhoneDistanceMeters")
                     .HasColumnType("integer");
 
@@ -184,6 +193,26 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("VehicleId");
 
                 b.ToTable("AutoLockRules");
+            });
+
+        modelBuilder.Entity("GarageStack.Core.Models.ChargeLimitRule", b =>
+            {
+                b.Property<int>("VehicleId")
+                    .HasColumnType("integer");
+
+                b.Property<bool>("AutoStop")
+                    .HasColumnType("boolean");
+
+                b.Property<double>("TargetSocPercent")
+                    .HasColumnType("double precision");
+
+                b.Property<int>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("integer");
+
+                b.HasKey("VehicleId");
+
+                b.ToTable("ChargeLimitRules");
             });
 
         modelBuilder.Entity("GarageStack.Core.Models.ChargingApp", b =>
@@ -305,6 +334,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("StopReason")
                     .HasMaxLength(24)
                     .HasColumnType("character varying(24)");
+
+                b.Property<DateTime?>("StopRequestedAt")
+                    .HasColumnType("timestamp with time zone");
 
                 b.Property<bool>("TargetReached")
                     .HasColumnType("boolean");
@@ -1560,6 +1592,15 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasOne("GarageStack.Core.Models.Vehicle", null)
                     .WithOne("AutoLock")
                     .HasForeignKey("GarageStack.Core.Models.AutoLockRule", "VehicleId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("GarageStack.Core.Models.ChargeLimitRule", b =>
+            {
+                b.HasOne("GarageStack.Core.Models.Vehicle", null)
+                    .WithOne()
+                    .HasForeignKey("GarageStack.Core.Models.ChargeLimitRule", "VehicleId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });

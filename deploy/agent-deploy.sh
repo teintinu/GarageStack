@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
 # One-command deploy for GarageStack.
 #
-# It builds the API and frontend from the working tree, imports both images into the containerd
-# stores of the control plane and worker (with a retry and digest check), runs deploy-k8s.sh,
-# and waits for the deployed page and /ready. It never runs git and never asks for input.
+# It builds the API, Worker and frontend from the working tree, imports the images into the
+# containerd stores of the control plane and worker (with a retry and digest check), runs
+# deploy-k8s.sh, and waits for the deployed page and /ready. It never runs git and never asks
+# for input.
 #
 # Usage:
-#   ./deploy/agent-deploy.sh                 # tests, build both images, deploy, verify
+#   ./deploy/agent-deploy.sh                 # tests, build all images, deploy, verify
 #   ./deploy/agent-deploy.sh --skip-tests    # deploy without running the test suites
-#   ./deploy/agent-deploy.sh --api-only      # only the API image
+#   ./deploy/agent-deploy.sh --api-only      # API and Worker images
 #   ./deploy/agent-deploy.sh --frontend-only # only the frontend image
 #   ./deploy/agent-deploy.sh --no-verify     # do not curl the public host afterwards
 #
@@ -151,6 +152,27 @@ DOCKER
   printf '*\n!Dockerfile\n!docker-entrypoint.sh\n!publish-api\n!publish-api/**\n' > "$ROOT/.llm-tmp/api-image/.dockerignore"
   docker buildx build --pull=false --platform linux/amd64 --provenance=false \
     -f "$ROOT/.llm-tmp/api-image/Dockerfile" -t garagestack-api:teintinu --load "$ROOT/.llm-tmp/api-image"
+
+  log "Build do Worker $APP_VERSION"
+  rm -rf "$ROOT/.llm-tmp/publish-worker" "$ROOT/.llm-tmp/worker-image"
+  mkdir -p "$ROOT/.llm-tmp/publish-worker" "$ROOT/.llm-tmp/worker-image"
+  "$DOTNET" publish src/GarageStack.Worker/GarageStack.Worker.csproj -c Release \
+    -o "$ROOT/.llm-tmp/publish-worker" "/p:MinVerVersionOverride=$APP_VERSION"
+  cp src/GarageStack.Worker/docker-entrypoint.sh "$ROOT/.llm-tmp/worker-image/docker-entrypoint.sh"
+  cp -R "$ROOT/.llm-tmp/publish-worker" "$ROOT/.llm-tmp/worker-image/publish-worker"
+  cat > "$ROOT/.llm-tmp/worker-image/Dockerfile" <<'DOCKER'
+FROM mcr.microsoft.com/dotnet/runtime:11.0-alpine-extra AS runtime
+WORKDIR /app
+RUN echo "os patch date: local" && apk upgrade --no-cache && apk add --no-cache krb5-libs setpriv
+COPY publish-worker/ /app/
+COPY --chmod=755 docker-entrypoint.sh /docker-entrypoint.sh
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
+	CMD test -n "$(find /tmp/garagestack-worker.heartbeat -mmin -1 2>/dev/null)" || exit 1
+ENTRYPOINT ["/docker-entrypoint.sh"]
+DOCKER
+  printf '*\n!Dockerfile\n!docker-entrypoint.sh\n!publish-worker\n!publish-worker/**\n' > "$ROOT/.llm-tmp/worker-image/.dockerignore"
+  docker buildx build --pull=false --platform linux/amd64 --provenance=false \
+    -f "$ROOT/.llm-tmp/worker-image/Dockerfile" -t garagestack-worker:teintinu --load "$ROOT/.llm-tmp/worker-image"
 fi
 
 if [ "$skip_frontend" = false ]; then
@@ -234,6 +256,8 @@ declare -a images_to_import=()
 if [ "$skip_api" = false ]; then
   save_image garagestack-api:teintinu "$ROOT/.llm-tmp/deploy-api.tar"
   images_to_import+=("garagestack-api:teintinu|$ROOT/.llm-tmp/deploy-api.tar")
+  save_image garagestack-worker:teintinu "$ROOT/.llm-tmp/deploy-worker.tar"
+  images_to_import+=("garagestack-worker:teintinu|$ROOT/.llm-tmp/deploy-worker.tar")
 fi
 if [ "$skip_frontend" = false ]; then
   save_image garagestack-frontend:teintinu "$ROOT/.llm-tmp/deploy-frontend.tar"

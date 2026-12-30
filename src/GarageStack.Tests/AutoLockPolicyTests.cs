@@ -79,6 +79,20 @@ public class AutoLockPolicyTests
         Assert.Equal(AutoLockState.Handled, Evaluate(car, UnlockedPolls(4), 11).State);
     }
 
+    [Theory]
+    [InlineData(AutoLockOutcome.Failed)]
+    [InlineData(AutoLockOutcome.NoAnswer)]
+    public void ALockThatDidNotGoThrough_IsDueAgain(AutoLockOutcome outcome)
+    {
+        var car = Car(r =>
+        {
+            r.HandledParkedAt = ParkedAt;
+            r.LastOutcome = outcome;
+        });
+
+        Assert.Equal(AutoLockState.Due, Evaluate(car, UnlockedPolls(4), 11).State);
+    }
+
     [Fact]
     public void UnlockedForFiveMinutesOfPolls_IsDue_ByThePolls()
     {

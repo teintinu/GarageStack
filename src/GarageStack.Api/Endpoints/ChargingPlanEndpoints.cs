@@ -36,7 +36,7 @@ internal static class ChargingPlanEndpoints
 
         group.MapPost("/", async (
             HttpContext httpContext, ChargingPlanRequest req, AppDbContext db, ITelemetryRepository telemetry,
-            TimeProvider clock, CancellationToken ct) =>
+            IChargeLimitRuleRepository chargeLimits, TimeProvider clock, CancellationToken ct) =>
         {
             if (Validate(req) is { } error) return ApiProblems.BadRequest(error);
             var vehicle = httpContext.ResolvedVehicle();
@@ -61,11 +61,12 @@ internal static class ChargingPlanEndpoints
                     GpsLatitude = snapshot?.Latitude,
                     GpsLongitude = snapshot?.Longitude,
                 };
+                await ChargingPlaceHistory.ApplyAsync(db, active, ct);
                 db.ChargingPlans.Add(active);
             }
 
             active.TargetSocPercent = req.TargetSocPercent;
-            active.AutoStop = req.AutoStop;
+            active.AutoStop = req.AutoStop && req.TargetSocPercent < 100;
             active.ChargerType = req.ChargerType;
             active.ActivationFee = req.ActivationFee;
             active.PricePerKwh = req.PricePerKwh;
@@ -76,6 +77,14 @@ internal static class ChargingPlanEndpoints
             active.GpsLongitude ??= snapshot?.Longitude;
             active.UpdatedAt = now;
             await db.SaveChangesAsync(ct);
+
+            // The limit is shared by every browser and enforced by the safety monitor, so saving
+            // the plan also saves the limit the user just chose.
+            await chargeLimits.SaveAsync(vehicle.Id, r =>
+            {
+                r.TargetSocPercent = req.TargetSocPercent;
+                r.AutoStop = active.AutoStop;
+            }, ct);
             return Results.Ok(ToDto(active));
         })
         .Produces<ChargingPlanDto>()

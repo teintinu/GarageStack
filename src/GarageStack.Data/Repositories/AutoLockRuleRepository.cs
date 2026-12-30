@@ -51,6 +51,13 @@ public class AutoLockRuleRepository(AppDbContext db) : IAutoLockRuleRepository
             .OrderBy(v => v.Id)
             .ToListAsync(ct);
 
+    public async Task<IReadOnlyList<Vehicle>> GetPendingLocksAsync(CancellationToken ct = default) =>
+        await db.Vehicles.AsNoTracking()
+            .Include(v => v.AutoLock)
+            .Where(v => v.AutoLock != null && v.AutoLock.LockRequestedAt != null)
+            .OrderBy(v => v.Id)
+            .ToListAsync(ct);
+
     public async Task<bool> TryClaimAsync(AutoLockRule read, Action<AutoLockRule> claim, CancellationToken ct = default)
     {
         // Claimed only as it was read: a change since then leaves the lock to the next pass.

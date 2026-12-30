@@ -54,6 +54,16 @@ export const useClimateRunStore = defineStore('climateRun', () => {
     )
   }
 
+  /** While parked, switch climate to maximum for the car's own 10 minutes. */
+  async function startMax(vin: string): Promise<boolean> {
+    await withLoading(
+      error,
+      async () => take(vin, await climateRunApi.startMax(vin)),
+      vehicleStore.whileCarShown(vin),
+    )
+    return error.value === null
+  }
+
   async function stop(vin: string) {
     await withLoading(
       error,
@@ -71,5 +81,5 @@ export const useClimateRunStore = defineStore('climateRun', () => {
     if (vin && vehicleStore.activeVehicle?.id === vehicleId) void fetchRun(vin)
   }
 
-  return { run, active, loading, error, fetchRun, start, extend, stop, onChanged }
+  return { run, active, loading, error, fetchRun, start, startMax, extend, stop, onChanged }
 })

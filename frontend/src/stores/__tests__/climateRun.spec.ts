@@ -9,6 +9,7 @@ vi.mock('@/services/climateRunApi', () => ({
   climateRunApi: {
     get: vi.fn<() => Promise<ClimateRun | null>>(),
     start: vi.fn<() => Promise<ClimateRun>>(),
+    startMax: vi.fn<() => Promise<ClimateRun>>(),
     extend: vi.fn<() => Promise<ClimateRun>>(),
     stop: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
   },
@@ -53,6 +54,16 @@ describe('useClimateRunStore', () => {
 
     expect(await store.start(VIN, 'on', 30)).toBe(false)
     expect(store.run).toBeNull()
+  })
+
+  it('starts the maximum refresh through the server', async () => {
+    vi.mocked(climateRunApi.startMax).mockResolvedValue(run({ until: '2026-11-29T06:10:00Z' }))
+    const store = useClimateRunStore()
+
+    expect(await store.startMax(VIN)).toBe(true)
+
+    expect(climateRunApi.startMax).toHaveBeenCalledWith(VIN)
+    expect(store.active?.until).toBe('2026-11-29T06:10:00Z')
   })
 
   it('shows no error for the car switched away from when its read fails last', async () => {

@@ -24,6 +24,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<ClimateSchedule> ClimateSchedules => Set<ClimateSchedule>();
     public DbSet<ClimateRun> ClimateRuns => Set<ClimateRun>();
     public DbSet<AutoLockRule> AutoLockRules => Set<AutoLockRule>();
+    public DbSet<ChargeLimitRule> ChargeLimitRules => Set<ChargeLimitRule>();
     public DbSet<ChargingPlan> ChargingPlans => Set<ChargingPlan>();
     public DbSet<ChargingApp> ChargingApps => Set<ChargingApp>();
     public DbSet<CommutePlace> CommutePlaces => Set<CommutePlace>();
@@ -381,6 +382,17 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.HasOne<Vehicle>()
              .WithOne(v => v.AutoLock)
              .HasForeignKey<AutoLockRule>(r => r.VehicleId)
+             .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<ChargeLimitRule>(e =>
+        {
+            // One per car, found by it.
+            e.HasKey(r => r.VehicleId);
+            e.Property(r => r.Version).IsConcurrencyToken();
+            e.HasOne<Vehicle>()
+             .WithOne()
+             .HasForeignKey<ChargeLimitRule>(r => r.VehicleId)
              .OnDelete(DeleteBehavior.Cascade);
         });
 

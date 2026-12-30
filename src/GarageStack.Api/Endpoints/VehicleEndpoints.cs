@@ -215,6 +215,7 @@ public static class VehicleEndpoints
             JsonElement body,
             VehicleCommandSender sender,
             IClimateRunRepository climateRuns,
+            IAutoLockRuleRepository autoLockRules,
             ClimateRunBroadcaster climateRunBroadcaster,
             TimeProvider clock,
             CancellationToken ct) =>
@@ -247,6 +248,31 @@ public static class VehicleEndpoints
             commandLog.LogInformation("Command {Command}={Value} sent for VIN={Vin} by {User}",
                 LogRedaction.OneLine(command), LogRedaction.OneLine(value), LogRedaction.Vin(vehicle.Vin),
                 LogRedaction.Account(SessionPrincipal.ResolveDisplayName(httpContext.User)));
+
+            // A lock asked for from the app is followed up by the Worker until the car reports
+            // itself locked, so a single refused or unanswered command does not leave it open.
+            if (command == "lock")
+            {
+                var now = clock.GetUtcNow().UtcDateTime;
+                if (value == "True")
+                {
+                    await autoLockRules.SaveAsync(vehicle.Id, r =>
+                    {
+                        r.LockRequestedAt = now;
+                        r.LockLastAttemptAt = now;
+                        r.LockAttempts = 0;
+                    }, ct);
+                }
+                else if (value == "False")
+                {
+                    await autoLockRules.SaveAsync(vehicle.Id, r =>
+                    {
+                        r.LockRequestedAt = null;
+                        r.LockLastAttemptAt = null;
+                        r.LockAttempts = 0;
+                    }, ct);
+                }
+            }
 
             // Switched off here, climate is not to be started again by the run keeping it on.
             if (command == ClimateSchedulePlan.ClimateCommand && value == "off"

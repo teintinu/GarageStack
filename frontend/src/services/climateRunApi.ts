@@ -30,5 +30,7 @@ export const climateRunApi = {
   start: (vin: string, mode: ClimateOnMode, minutes: number) =>
     requestJson<ClimateRun>(base(vin), 'PUT', { mode, minutes }),
   extend: (vin: string) => requestJson<ClimateRun>(`${base(vin)}/extend`, 'POST'),
+  /** While parked: climate at maximum (16 °C) for the car's own 10 minutes. */
+  startMax: (vin: string) => requestJson<ClimateRun>(`${base(vin)}/max`, 'POST'),
   stop: (vin: string) => send(base(vin), 'DELETE'),
 }
