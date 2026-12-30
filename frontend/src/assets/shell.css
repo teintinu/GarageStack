@@ -366,6 +366,7 @@
 .main-content {
   flex: 1;
   overflow-y: auto;
+  overscroll-behavior-y: contain;
   padding: calc(var(--chrome-top) + var(--title-top)) var(--content-padding) var(--content-padding);
   scroll-padding-top: var(--chrome-top);
   min-width: 0;

@@ -32,6 +32,7 @@ import { useScreenWakeLock } from '@/composables/useScreenWakeLock'
 import { usePhoneGpsRecorder } from '@/composables/usePhoneGpsRecorder'
 import { useRefresh } from '@/composables/useRefresh'
 import { useVehicleCommand } from '@/composables/useVehicleCommand'
+import { usePullToRefresh } from '@/composables/usePullToRefresh'
 import { useVehicleNotificationTidy } from '@/composables/useVehicleNotificationTidy'
 import { useEscapeKey } from '@/composables/useEscapeKey'
 import { useAvatarPaint } from '@/composables/useAvatarPaint'
@@ -280,6 +281,11 @@ const menuOpen = ref(false)
 const isLoginRoute = computed(() => route.name === 'login')
 const mainContent = ref<HTMLElement | null>(null)
 
+usePullToRefresh(mainContent, {
+  onRefresh: () => refreshTopbar(),
+  canRefresh: () => canRefreshTopbar.value && !refreshTopbarDisabled.value,
+})
+
 function toggleMenu() {
   menuOpen.value = !menuOpen.value
 }
@@ -351,17 +357,6 @@ watch(
       <div id="mobile-topbar-title" class="mobile-topbar__title" />
       <div class="mobile-topbar__actions">
         <span v-if="APP_VERSION" class="mobile-topbar__version">{{ APP_VERSION }}</span>
-        <button
-          v-if="route.name === 'home' && canRefreshTopbar"
-          type="button"
-          class="notif-bell mobile-topbar__refresh"
-          :disabled="refreshTopbarDisabled"
-          :aria-label="t('control.refresh')"
-          :title="t('control.refresh')"
-          @click="refreshTopbar"
-        >
-          <font-awesome-icon icon="rotate" :spin="refreshingTopbar" />
-        </button>
         <!-- The page's own buttons, which ViewHeader moves here on a phone. -->
         <div id="mobile-topbar-page-actions" class="mobile-topbar__slot" />
         <span class="mobile-topbar__indicators">
@@ -394,7 +389,7 @@ watch(
         </span>
       </div>
       <!-- The car's data being fetched; the open menu shows it on its Refresh button instead. -->
-      <RefreshBar v-if="!menuOpen" :active="vehicleStore.loading" />
+      <RefreshBar v-if="!menuOpen" :active="vehicleStore.loading || refreshingTopbar" />
     </header>
 
     <!-- Backdrop (mobile only) -->
