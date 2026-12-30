@@ -120,6 +120,25 @@ public sealed class VehicleEndpointTests : ApiHostTests
         Assert.Equal(HttpStatusCode.NotFound, delete.StatusCode);
     }
 
+    [Fact]
+    public async Task Notifications_MarkAllRead_ClearsTheUnseenFlagWithoutArchiving()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var factory = CreatePasswordOnlyFactory();
+        using var client = CreateClient(factory);
+        await PasswordLoginAsync(client, ct);
+
+        var marked = await client.PatchAsync("/api/notifications/read-all", null, ct);
+        var notifications = await client.GetFromJsonAsync<JsonElement>("/api/notifications", ct);
+
+        Assert.Equal(HttpStatusCode.OK, marked.StatusCode);
+        var active = notifications.EnumerateArray()
+            .Where(n => !n.GetProperty("isArchived").GetBoolean())
+            .ToList();
+        Assert.NotEmpty(active);
+        Assert.All(active, n => Assert.True(n.GetProperty("isRead").GetBoolean()));
+    }
+
     // Unsubscribing an endpoint the server never had is not an error: the browser may be cleaning up.
     [Fact]
     public async Task PushUnsubscribe_OfAnUnknownEndpoint_Succeeds()

@@ -38,6 +38,7 @@ const doorLeftOpen: AppNotification = {
   body: 'The driver door is open',
   createdAt: '2026-09-26T10:00:00Z',
   isArchived: false,
+  isRead: false,
   category: 'doors-open-parked',
 }
 

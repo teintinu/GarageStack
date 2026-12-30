@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { nextTick } from 'vue'
+import { defineComponent, h, nextTick } from 'vue'
+import { flushPromises, mount } from '@vue/test-utils'
 import { setActivePinia, createPinia } from 'pinia'
 import { notificationsApi } from '@/services/notificationsApi'
 import { authApi } from '@/services/authApi'
@@ -10,6 +11,7 @@ vi.mock('@/services/notificationsApi', () => ({
     list: vi.fn<() => Promise<AppNotification[]>>(),
     archive: vi.fn<(id: number) => Promise<void>>(),
     archiveAll: vi.fn<(vehicleId?: number) => Promise<void>>(),
+    markAllRead: vi.fn<() => Promise<void>>(),
     delete: vi.fn<(id: number) => Promise<void>>(),
     deleteAll: vi.fn<(vehicleId?: number) => Promise<void>>(),
   },
@@ -33,6 +35,7 @@ function makeNotification(overrides: Partial<AppNotification> = {}): AppNotifica
     body: 'Test body',
     createdAt: new Date().toISOString(),
     isArchived: false,
+    isRead: false,
     category: null,
     ...overrides,
   }
@@ -47,8 +50,18 @@ describe('useNotifications', () => {
     vi.mocked(notificationsApi.list).mockReset()
     vi.mocked(notificationsApi.archive).mockReset()
     vi.mocked(notificationsApi.archiveAll).mockReset()
+    vi.mocked(notificationsApi.markAllRead).mockReset()
+    vi.mocked(notificationsApi.markAllRead).mockResolvedValue(undefined)
     vi.mocked(notificationsApi.delete).mockReset()
     vi.mocked(notificationsApi.deleteAll).mockReset()
+    Object.defineProperty(navigator, 'setAppBadge', {
+      configurable: true,
+      value: vi.fn<(count?: number) => Promise<void>>().mockResolvedValue(undefined),
+    })
+    Object.defineProperty(navigator, 'clearAppBadge', {
+      configurable: true,
+      value: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
+    })
   })
 
   afterEach(() => {
@@ -72,6 +85,7 @@ describe('useNotifications', () => {
 
     const { useNotifications } = await import('@/composables/useNotifications')
     useNotifications()
+    await flushPromises()
 
     expect(vi.mocked(notificationsApi.list)).toHaveBeenCalledOnce()
   })
@@ -92,7 +106,7 @@ describe('useNotifications', () => {
     expect(vi.mocked(notificationsApi.list)).not.toHaveBeenCalled()
 
     await auth.login('testuser', 'password')
-    await nextTick()
+    await flushPromises()
 
     expect(vi.mocked(notificationsApi.list)).toHaveBeenCalledOnce()
   })
@@ -108,8 +122,7 @@ describe('useNotifications', () => {
 
     const auth = useAuthStore()
     const { notifications } = useNotifications()
-    await vi.mocked(notificationsApi.list).mock.results[0]?.value
-    await nextTick()
+    await flushPromises()
 
     await auth.logout()
     await nextTick()
@@ -129,6 +142,19 @@ describe('useNotifications', () => {
     await fetchNotifications()
 
     expect(unreadCount.value).toBe(2)
+  })
+
+  it('unreadCount leaves read notifications out', async () => {
+    vi.mocked(notificationsApi.list).mockResolvedValue([
+      makeNotification({ id: 1, isRead: false }),
+      makeNotification({ id: 2, isRead: true }),
+    ])
+
+    const { useNotifications } = await import('@/composables/useNotifications')
+    const { fetchNotifications, unreadCount } = useNotifications()
+    await fetchNotifications()
+
+    expect(unreadCount.value).toBe(1)
   })
 
   it('shows every notification when notificationTypeExclusions is empty (no exclusions)', async () => {
@@ -332,6 +358,65 @@ describe('useNotifications', () => {
     expect(vi.mocked(notificationsApi.archive)).toHaveBeenCalledWith(7)
   })
 
+  it('archiveNotification() lowers the app badge right away', async () => {
+    vi.mocked(notificationsApi.list).mockResolvedValue([
+      makeNotification({ id: 1 }),
+      makeNotification({ id: 2 }),
+    ])
+    vi.mocked(notificationsApi.archive).mockResolvedValue(undefined)
+
+    const { useNotifications } = await import('@/composables/useNotifications')
+    const { fetchNotifications, archiveNotification } = useNotifications()
+    await flushPromises()
+    await fetchNotifications()
+    await archiveNotification(1)
+
+    expect(navigator.setAppBadge).toHaveBeenLastCalledWith(1)
+  })
+
+  it('markAllRead() clears the badge and marks the active notifications read', async () => {
+    localStorage.setItem('garagestack-auth-username', 'testuser')
+    localStorage.setItem('garagestack-auth-expires', new Date(Date.now() + 3_600_000).toISOString())
+    vi.mocked(notificationsApi.list).mockResolvedValue([makeNotification({ id: 1 })])
+
+    const { useNotifications } = await import('@/composables/useNotifications')
+    const { markAllRead, notifications, unreadCount } = useNotifications()
+    await flushPromises()
+    expect(unreadCount.value).toBe(1)
+    vi.mocked(notificationsApi.markAllRead).mockClear()
+
+    await markAllRead()
+
+    expect(vi.mocked(notificationsApi.markAllRead)).toHaveBeenCalled()
+    expect(notifications.value[0]?.isRead).toBe(true)
+    expect(notifications.value[0]?.isArchived).toBe(false)
+    expect(unreadCount.value).toBe(0)
+    expect(navigator.clearAppBadge).toHaveBeenCalled()
+  })
+
+  it('marks everything read when the app comes back to the foreground', async () => {
+    localStorage.setItem('garagestack-auth-username', 'testuser')
+    localStorage.setItem('garagestack-auth-expires', new Date(Date.now() + 3_600_000).toISOString())
+    vi.mocked(notificationsApi.list).mockResolvedValue([])
+
+    const { useNotifications } = await import('@/composables/useNotifications')
+    const Host = defineComponent({
+      setup() {
+        useNotifications()
+        return () => h('div')
+      },
+    })
+    const wrapper = mount(Host)
+    await flushPromises()
+    vi.mocked(notificationsApi.markAllRead).mockClear()
+
+    document.dispatchEvent(new Event('visibilitychange'))
+    await flushPromises()
+
+    expect(vi.mocked(notificationsApi.markAllRead)).toHaveBeenCalledOnce()
+    wrapper.unmount()
+  })
+
   it('deleteNotification() removes the notification from the list', async () => {
     vi.mocked(notificationsApi.list).mockResolvedValue([
       makeNotification({ id: 1 }),
@@ -490,13 +575,21 @@ describe('useNotifications', () => {
   })
 
   it('togglePanel() fetches notifications when opening', async () => {
+    localStorage.setItem('garagestack-auth-username', 'testuser')
+    localStorage.setItem('garagestack-auth-expires', new Date(Date.now() + 3_600_000).toISOString())
     vi.mocked(notificationsApi.list).mockResolvedValue([])
 
     const { useNotifications } = await import('@/composables/useNotifications')
     const { togglePanel } = useNotifications()
+    await flushPromises()
+    vi.mocked(notificationsApi.list).mockClear()
+    vi.mocked(notificationsApi.markAllRead).mockClear()
+
     await togglePanel()
+    await flushPromises()
 
     expect(vi.mocked(notificationsApi.list)).toHaveBeenCalledOnce()
+    expect(vi.mocked(notificationsApi.markAllRead)).toHaveBeenCalled()
   })
 
   it('closePanel() sets panelOpen to false', async () => {
@@ -520,10 +613,17 @@ describe('useNotifications', () => {
     const { notifications } = useNotifications()
     await nextTick()
 
-    const { isArchived: _omitted, ...withoutFlag } = makeNotification({ id: 42 })
+    const {
+      isArchived: _omitted,
+      isRead: _omittedRead,
+      ...withoutFlag
+    } = makeNotification({
+      id: 42,
+    })
     prependNotification(withoutFlag as AppNotification)
 
     expect(notifications.value[0]!.id).toBe(42)
     expect(notifications.value[0]!.isArchived).toBe(false)
+    expect(notifications.value[0]!.isRead).toBe(false)
   })
 })

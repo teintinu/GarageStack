@@ -13,7 +13,7 @@ public interface INotificationRepository
 
     Task AddAsync(AppNotification notification, CancellationToken ct = default);
 
-    /// <summary>What the app's badge shows: notifications neither archived nor deleted.</summary>
+    /// <summary>What the app's badge shows: notifications neither read, archived nor deleted.</summary>
     Task<int> CountUnreadAsync(CancellationToken ct = default);
 
     /// <returns>false when there is no such notification, or it was deleted.</returns>
@@ -28,6 +28,12 @@ public interface INotificationRepository
     /// car's and the ones about no car, as the bell lists them for that car.
     /// </summary>
     Task ArchiveAllAsync(CancellationToken ct = default, int? vehicleId = null);
+
+    /// <summary>
+    /// Marks every notification read, leaving the active list as it was: opening the app says the
+    /// user has seen what arrived, not that they want it gone.
+    /// </summary>
+    Task MarkAllReadAsync(CancellationToken ct = default);
 
     /// <summary>
     /// Marks every notification deleted; with <paramref name="vehicleId"/>, only that car's and the

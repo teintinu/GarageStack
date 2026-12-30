@@ -41,6 +41,7 @@ const notification: AppNotification = {
   category: 'low-tyre',
   createdAt: '2026-10-15T08:00:00Z',
   isArchived: false,
+  isRead: false,
 }
 
 function car(id: number, vin: string, model: string): Vehicle {
@@ -145,6 +146,7 @@ describe('NotificationPanel tabs and bulk actions', () => {
     id: 2,
     title: 'Charging complete',
     isArchived: true,
+    isRead: true,
   }
 
   beforeEach(() => {

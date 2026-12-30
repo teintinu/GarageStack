@@ -18,7 +18,9 @@ public sealed record NotificationCreatedPayload(
     int? UnreadCount,
     // The frontend's notification panel splits the list into active and archived, so the flag
     // has to travel with the payload: without it a live notification matches neither tab.
-    bool IsArchived)
+    bool IsArchived,
+    // A live notification starts unseen; the badge and the bell count it until the app is opened.
+    bool IsRead)
 {
     public static NotificationCreatedPayload From(AppNotification notification, int? unreadCount) => new(
         notification.Id,
@@ -28,7 +30,8 @@ public sealed record NotificationCreatedPayload(
         notification.Category,
         notification.VehicleId,
         unreadCount,
-        notification.IsArchived);
+        notification.IsArchived,
+        notification.IsRead);
 
     public string ToJson() => PgNotifyJson.Serialize(this);
 

@@ -40,6 +40,8 @@ public class NotificationCreatedPayloadTests
 
         Assert.True(doc.RootElement.TryGetProperty("isArchived", out var isArchived));
         Assert.False(isArchived.GetBoolean());
+        Assert.True(doc.RootElement.TryGetProperty("isRead", out var isRead));
+        Assert.False(isRead.GetBoolean());
     }
 
     [Fact]

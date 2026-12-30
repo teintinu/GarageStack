@@ -59,6 +59,29 @@ public class NotificationRepositoryPostgresTests
     }
 
     [Fact]
+    public async Task MarkAllRead_ClearsTheBadge_AndLeavesTheActiveListAlone()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var database = await PostgresDatabase.CreateAsync(ct);
+        await using var db = database.CreateContext();
+        db.AppNotifications.AddRange(
+            new AppNotification { Title = "Unseen" },
+            new AppNotification { Title = "Archived", IsArchived = true },
+            new AppNotification { Title = "Gone", IsDeleted = true });
+        await db.SaveChangesAsync(ct);
+        var repo = new NotificationRepository(db);
+
+        await repo.MarkAllReadAsync(ct);
+
+        await using var check = database.CreateContext();
+        var listed = await new NotificationRepository(check).ListAsync(10, ct);
+        var unseen = Assert.Single(listed, n => !n.IsArchived);
+        Assert.True(unseen.IsRead);
+        Assert.Equal(0, await new NotificationRepository(check).CountUnreadAsync(ct));
+        Assert.True(Assert.Single(listed, n => n.IsArchived).IsRead);
+    }
+
+    [Fact]
     public async Task TheCooldownLookup_FindsASendForThatCarAndCategoryOnly()
     {
         var ct = TestContext.Current.CancellationToken;

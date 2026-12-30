@@ -22,7 +22,7 @@ public class NotificationRepository(AppDbContext db) : INotificationRepository
     }
 
     public Task<int> CountUnreadAsync(CancellationToken ct = default) =>
-        db.AppNotifications.CountAsync(n => !n.IsArchived && !n.IsDeleted, ct);
+        db.AppNotifications.CountAsync(n => !n.IsArchived && !n.IsRead && !n.IsDeleted, ct);
 
     public async Task<bool> ArchiveAsync(int id, CancellationToken ct = default)
     {
@@ -30,6 +30,7 @@ public class NotificationRepository(AppDbContext db) : INotificationRepository
         if (notification is null || notification.IsDeleted) return false;
 
         notification.IsArchived = true;
+        notification.IsRead = true;
         await db.SaveChangesAsync(ct);
         return true;
     }
@@ -48,8 +49,19 @@ public class NotificationRepository(AppDbContext db) : INotificationRepository
         SetAllAsync(
             n => !n.IsDeleted && !n.IsArchived
                 && (vehicleId == null || n.VehicleId == null || n.VehicleId == vehicleId),
-            s => s.SetProperty(n => n.IsArchived, true),
-            n => n.IsArchived = true,
+            s => s.SetProperty(n => n.IsArchived, true).SetProperty(n => n.IsRead, true),
+            n =>
+            {
+                n.IsArchived = true;
+                n.IsRead = true;
+            },
+            ct);
+
+    public Task MarkAllReadAsync(CancellationToken ct = default) =>
+        SetAllAsync(
+            n => !n.IsDeleted && !n.IsArchived && !n.IsRead,
+            s => s.SetProperty(n => n.IsRead, true),
+            n => n.IsRead = true,
             ct);
 
     public Task DeleteAllAsync(CancellationToken ct = default, int? vehicleId = null) =>

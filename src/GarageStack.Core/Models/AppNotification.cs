@@ -9,6 +9,9 @@ public class AppNotification
     // Archived: user dismissed it from the active list, but it's still visible in history
     // (e.g. excluded from the unread count, included in the default notification-list query).
     public bool IsArchived { get; set; }
+    // Read: the user has seen it. It still belongs to the active list until archived, but the
+    // badge and the bell no longer count it.
+    public bool IsRead { get; set; }
     // Deleted: excluded from every query - a harder hide than archiving, with no way back via the UI.
     public bool IsDeleted { get; set; }
     public string? Category { get; set; }

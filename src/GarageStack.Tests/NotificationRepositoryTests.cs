@@ -133,6 +133,24 @@ public class NotificationRepositoryTests
         Assert.Equal("One", Assert.Single(await repo.ListAsync(10, ct)).Title);
     }
 
+    [Fact]
+    public async Task MarkAllRead_ClearsTheBadge_AndLeavesTheActiveListAlone()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var db = CreateDb();
+        var repo = new NotificationRepository(db);
+        await repo.AddAsync(new AppNotification { Title = "Unseen", Body = "...", CreatedAt = DateTime.UtcNow }, ct);
+        await repo.AddAsync(new AppNotification { Title = "Gone", Body = "...", IsDeleted = true }, ct);
+
+        await repo.MarkAllReadAsync(ct);
+
+        var listed = await repo.ListAsync(10, ct);
+        Assert.Equal(0, await repo.CountUnreadAsync(ct));
+        Assert.Equal("Unseen", Assert.Single(listed).Title);
+        Assert.True(listed[0].IsRead);
+        Assert.False(listed[0].IsArchived);
+    }
+
     // Demo mode keeps notifications in the in-memory provider, which runs no bulk UPDATE: the bell's
     // "archive all" and "delete all" answered 500 there. NotificationRepositoryPostgresTests covers
     // the same two on PostgreSQL.

@@ -1,4 +1,4 @@
-import { ref, computed, watch, onUnmounted, getCurrentInstance } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted, getCurrentInstance } from 'vue'
 import { notificationsApi, type AppNotification } from '@/services/notificationsApi'
 import { useAuthStore } from '@/stores/auth'
 import { useUiSettingsStore } from '@/stores/settingsUi'
@@ -18,6 +18,7 @@ type BadgingNavigator = Navigator & {
 }
 
 function syncBadge(count: number) {
+  if (typeof navigator === 'undefined') return
   const nav = navigator as BadgingNavigator
   if (count > 0) {
     nav.setAppBadge?.(count)
@@ -31,7 +32,11 @@ export function prependNotification(notification: AppNotification) {
   // from an older API version out of the panel's "neither tab" gap, where a missing value
   // matches neither the active nor the archived filter.
   notifications.value = [
-    { ...notification, isArchived: notification.isArchived ?? false },
+    {
+      ...notification,
+      isArchived: notification.isArchived ?? false,
+      isRead: notification.isRead ?? false,
+    },
     ...notifications.value,
   ]
 }
@@ -71,14 +76,18 @@ export function useNotifications() {
     )
   })
 
-  const unreadCount = computed(() => visibleNotifications.value.filter((n) => !n.isArchived).length)
+  const unreadCount = computed(
+    () => visibleNotifications.value.filter((n) => !n.isArchived && !n.isRead).length,
+  )
+
+  // One place updates the icon: every fetch, live push, archive and delete changes this count.
+  watch(unreadCount, (count) => syncBadge(count), { immediate: true })
 
   async function fetchNotifications() {
     loading.value = true
     fetchError.value = null
     try {
       notifications.value = await notificationsApi.list()
-      syncBadge(unreadCount.value)
     } catch (err) {
       fetchError.value = asError(err)
     } finally {
@@ -92,6 +101,29 @@ export function useNotifications() {
     }
   }
 
+  /** Tells the server the user has seen what arrived; the badge and the bell clear at once. */
+  async function markAllRead() {
+    if (!auth.isAuthenticated) return
+    try {
+      await notificationsApi.markAllRead()
+      notifications.value.forEach((n) => {
+        n.isRead = true
+      })
+    } catch (err) {
+      console.error('Failed to mark notifications read', err)
+    }
+  }
+
+  async function markAllReadAndFetch() {
+    await markAllRead()
+    await fetchNotifications()
+  }
+
+  function onVisibilityChange() {
+    if (document.hidden || !auth.isAuthenticated) return
+    void markAllReadAndFetch()
+  }
+
   // Use a watch instead of onMounted so initialization also fires when the user
   // logs in from the login page (App.vue stays mounted throughout; onMounted would
   // only run once, before auth is established on a cold start on /login).
@@ -99,7 +131,8 @@ export function useNotifications() {
     () => auth.isAuthenticated,
     (authenticated) => {
       if (authenticated) {
-        fetchNotifications()
+        if (document.hidden) void fetchNotifications()
+        else void markAllReadAndFetch()
         navigator.serviceWorker?.addEventListener('message', onSwMessage)
       } else {
         navigator.serviceWorker?.removeEventListener('message', onSwMessage)
@@ -110,8 +143,12 @@ export function useNotifications() {
   )
 
   if (getCurrentInstance()) {
+    onMounted(() => {
+      document.addEventListener('visibilitychange', onVisibilityChange)
+    })
     onUnmounted(() => {
       navigator.serviceWorker?.removeEventListener('message', onSwMessage)
+      document.removeEventListener('visibilitychange', onVisibilityChange)
     })
   }
 
@@ -130,7 +167,10 @@ export function useNotifications() {
     act('archive notification', async () => {
       await notificationsApi.archive(id)
       const n = notifications.value.find((n) => n.id === id)
-      if (n) n.isArchived = true
+      if (n) {
+        n.isArchived = true
+        n.isRead = true
+      }
     })
 
   // Null for every car; a car's id for what the bell shows filtered to it.
@@ -138,28 +178,28 @@ export function useNotifications() {
     act('archive all notifications', async () => {
       await notificationsApi.archiveAll(vehicleId ?? undefined)
       notifications.value.forEach((n) => {
-        if (shownForCar(n, vehicleId)) n.isArchived = true
+        if (shownForCar(n, vehicleId)) {
+          n.isArchived = true
+          n.isRead = true
+        }
       })
-      syncBadge(unreadCount.value)
     })
 
   const deleteNotification = (id: number) =>
     act('delete notification', async () => {
       await notificationsApi.delete(id)
       notifications.value = notifications.value.filter((n) => n.id !== id)
-      syncBadge(unreadCount.value)
     })
 
   const deleteAllNotifications = (vehicleId: number | null = null) =>
     act('delete all notifications', async () => {
       await notificationsApi.deleteAll(vehicleId ?? undefined)
       notifications.value = notifications.value.filter((n) => !shownForCar(n, vehicleId))
-      syncBadge(unreadCount.value)
     })
 
   function togglePanel() {
     panelOpen.value = !panelOpen.value
-    if (panelOpen.value) fetchNotifications()
+    if (panelOpen.value) void markAllReadAndFetch()
   }
 
   function closePanel() {
@@ -174,6 +214,7 @@ export function useNotifications() {
     fetchError,
     actionError,
     fetchNotifications,
+    markAllRead,
     archiveNotification,
     archiveAllNotifications,
     deleteNotification,
