@@ -18,7 +18,15 @@ public interface IPushSender
     /// How long a push service may hold the message for a device that is offline; an hour when
     /// left out. A notice that is worthless once its moment passed asks for less.
     /// </param>
+    /// <param name="tag">
+    /// The notification tag the browser replaces by; left out, the category is the tag. Charging
+    /// progress uses one tag per session, so each update replaces the previous notification.
+    /// </param>
+    /// <param name="renotify">
+    /// Whether a replacement should alert again. Left out, it does. Silent progress updates pass
+    /// false, while the start and the near-completion notice stay loud.
+    /// </param>
     Task SendToAllAsync(
         string title, string body, CancellationToken ct = default, string? category = null, int? vehicleId = null,
-        TimeSpan? timeToLive = null);
+        TimeSpan? timeToLive = null, string? tag = null, bool? renotify = null);
 }

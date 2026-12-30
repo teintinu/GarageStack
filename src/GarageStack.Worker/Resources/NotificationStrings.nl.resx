@@ -117,6 +117,12 @@
   <data name="ChargingCompleteBodyWithSoc" xml:space="preserve">
     <value>Je auto is klaar met laden (accustand: {0}%)</value>
   </data>
+  <data name="ChargingStartedTitle" xml:space="preserve">
+    <value>Laden gestart</value>
+  </data>
+  <data name="ChargingProgressTitle" xml:space="preserve">
+    <value>Laadvoortgang</value>
+  </data>
   <data name="ChargingAlmostCompleteTitle" xml:space="preserve">
     <value>Laden bijna voltooid</value>
   </data>

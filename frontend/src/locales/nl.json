@@ -644,6 +644,7 @@
       "slowPuncture": "Mogelijk langzaam lek",
       "lowEv": "Lage EV-accustand",
       "chargingComplete": "Laden voltooid",
+      "chargingProgress": "Laadvoortgang",
       "chargingAlmostComplete": "Laden bijna voltooid",
       "chargingInterrupted": "Laden onderbroken",
       "engineStart": "Motor gestart",

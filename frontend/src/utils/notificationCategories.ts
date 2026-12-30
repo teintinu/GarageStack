@@ -7,6 +7,7 @@ export const NOTIFICATION_CATEGORY_IDS = [
   'slow-puncture',
   'low-ev',
   'charging-complete',
+  'charging-progress',
   'charging-almost-complete',
   'charging-interrupted',
   'engine-start',
@@ -39,6 +40,7 @@ export type NotificationCategoryId = (typeof NOTIFICATION_CATEGORY_IDS)[number]
 const PLUG_IN_ONLY_CATEGORY_IDS: readonly NotificationCategoryId[] = [
   'low-ev',
   'charging-complete',
+  'charging-progress',
   'charging-almost-complete',
   'charging-interrupted',
 ]

@@ -28,7 +28,9 @@ internal static class PushPayload
         int? UnreadCount,
         string? Vin,
         int? MaintenanceItemId,
-        IReadOnlyList<Action>? Actions);
+        IReadOnlyList<Action>? Actions,
+        string? Tag,
+        bool? Renotify);
 
     /// <summary>
     /// The message for a notification. A category with actions gets them only when the car is
@@ -36,14 +38,14 @@ internal static class PushPayload
     /// </summary>
     public static Message For(
         string title, string body, string? category, int? unreadCount, string? vin,
-        IStringLocalizer<NotificationStrings> strings)
+        IStringLocalizer<NotificationStrings> strings, string? tag = null, bool? renotify = null)
     {
         var actions = vin is null
             ? []
             : NotificationActions.For(category).Select(name => Describe(name, strings)).ToList();
         return actions.Count == 0
-            ? new Message(title, body, category, unreadCount, null, null, null)
-            : new Message(title, body, category, unreadCount, vin, NotificationCategories.MaintenanceItemId(category), actions);
+            ? new Message(title, body, category, unreadCount, null, null, null, tag, renotify)
+            : new Message(title, body, category, unreadCount, vin, NotificationCategories.MaintenanceItemId(category), actions, tag, renotify);
     }
 
     public static string Serialize(Message message) => JsonSerializer.Serialize(message, Options);

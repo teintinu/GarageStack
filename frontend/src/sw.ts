@@ -165,6 +165,10 @@ self.addEventListener('push', (event) => {
     body?: string
     url?: string
     category?: string
+    tag?: string
+    renotify?: boolean
+    progress?: number
+    status?: string
     unreadCount?: number
     vin?: string
     maintenanceItemId?: number
@@ -177,7 +181,7 @@ self.addEventListener('push', (event) => {
   }
 
   const title = payload.title ?? 'GarageStack'
-  const tag = payload.category ?? 'garagestack-notification'
+  const tag = payload.tag ?? payload.category ?? 'garagestack-notification'
   const actions = Array.isArray(payload.actions) ? payload.actions : []
   const data: NotificationData = { url: payload.url ?? '/' }
   if (actions.length > 0) {
@@ -195,7 +199,7 @@ self.addEventListener('push', (event) => {
     icon: '/pwa-192x192.png',
     badge: '/badge-96x96.png',
     tag,
-    renotify: true,
+    renotify: payload.renotify ?? true,
     data,
   }
   if (actions.length > 0)

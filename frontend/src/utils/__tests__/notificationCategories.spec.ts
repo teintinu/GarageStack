@@ -50,6 +50,7 @@ describe('notificationCategoryIdsFor', () => {
         (id) =>
           id !== 'low-ev' &&
           id !== 'charging-complete' &&
+          id !== 'charging-progress' &&
           id !== 'charging-almost-complete' &&
           id !== 'charging-interrupted',
       ),

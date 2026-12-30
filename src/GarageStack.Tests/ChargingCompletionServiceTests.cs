@@ -33,7 +33,8 @@ public sealed class ChargingCompletionServiceTests : IDisposable
             NullLogger<ChargingCompletionService>.Instance,
             _services.GetRequiredService<IServiceScopeFactory>(),
             _push,
-            WorkerLocalizer.Notifications());
+            WorkerLocalizer.Notifications(),
+            _clock);
     }
 
     public void Dispose() => _services.Dispose();
@@ -100,15 +101,35 @@ public sealed class ChargingCompletionServiceTests : IDisposable
         var push = Assert.Single(_push.Sent);
         Assert.Equal(NotificationCategories.ChargingAlmostComplete, push.Category);
         Assert.Contains("80%", push.Body);
+        Assert.Equal("ev-charge-1", _push.Tags[0]);
+        Assert.True(_push.Renotifies[0]);
     }
 
     [Fact]
-    public async Task FarFromTheTarget_StaysQuiet()
+    public async Task FarFromTheTarget_AnnouncesTheStart_ThenUpdatesSilentlyEveryFiveMinutes()
     {
         await SeedAsync(60, 80, autoStop: false);
 
         await _service.RunPassAsync(Ct);
+        await _service.RunPassAsync(Ct);
 
-        Assert.Empty(_push.Sent);
+        var start = Assert.Single(_push.Sent);
+        Assert.Equal(NotificationCategories.ChargingProgress, start.Category);
+        Assert.Equal("Charging started", start.Title);
+        Assert.Equal("ev-charge-1", _push.Tags[0]);
+        Assert.True(_push.Renotifies[0]);
+
+        _clock.Advance(TimeSpan.FromMinutes(4));
+        await _service.RunPassAsync(Ct);
+        Assert.Single(_push.Sent);
+
+        _clock.Advance(TimeSpan.FromMinutes(1));
+        await _service.RunPassAsync(Ct);
+
+        Assert.Equal(2, _push.Sent.Count);
+        Assert.Equal(NotificationCategories.ChargingProgress, _push.Sent[1].Category);
+        Assert.Equal("Charging progress", _push.Sent[1].Title);
+        Assert.Equal("ev-charge-1", _push.Tags[1]);
+        Assert.False(_push.Renotifies[1]);
     }
 }

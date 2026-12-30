@@ -644,6 +644,7 @@
       "slowPuncture": "Possible slow puncture",
       "lowEv": "Low EV battery",
       "chargingComplete": "Charging complete",
+      "chargingProgress": "Charging progress",
       "chargingAlmostComplete": "Charging almost complete",
       "chargingInterrupted": "Charging interrupted",
       "engineStart": "Engine start",

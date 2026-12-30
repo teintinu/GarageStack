@@ -17,12 +17,18 @@ internal sealed class FakePushSender : IPushSender
     /// <summary>The time to live each message asked for, in the order sent.</summary>
     public List<TimeSpan?> TimesToLive { get; } = [];
 
+    public List<string?> Tags { get; } = [];
+
+    public List<bool?> Renotifies { get; } = [];
+
     public Task SendToAllAsync(
         string title, string body, CancellationToken ct = default, string? category = null, int? vehicleId = null,
-        TimeSpan? timeToLive = null)
+        TimeSpan? timeToLive = null, string? tag = null, bool? renotify = null)
     {
         Sent.Add((title, body, category));
         TimesToLive.Add(timeToLive);
+        Tags.Add(tag);
+        Renotifies.Add(renotify);
         return Task.CompletedTask;
     }
 }

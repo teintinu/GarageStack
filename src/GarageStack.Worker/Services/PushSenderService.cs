@@ -73,7 +73,7 @@ public sealed class PushSenderService : IPushSender, IDisposable
 
     public async Task SendToAllAsync(
         string title, string body, CancellationToken ct = default, string? category = null, int? vehicleId = null,
-        TimeSpan? timeToLive = null)
+        TimeSpan? timeToLive = null, string? tag = null, bool? renotify = null)
     {
         int? unreadCount = null;
 
@@ -129,7 +129,7 @@ public sealed class PushSenderService : IPushSender, IDisposable
             ? vehicles.FirstOrDefault(v => v.Id == vehicleId)?.Vin
             : null;
         var pushTitle = TitleWithCar(title, vehicles, vehicleId);
-        var webPushPayload = PushPayload.Serialize(PushPayload.For(pushTitle, body, category, unreadCount, vin, _strings));
+        var webPushPayload = PushPayload.Serialize(PushPayload.For(pushTitle, body, category, unreadCount, vin, _strings, tag, renotify));
         var message = new PushMessage(webPushPayload) { TimeToLive = (int)(timeToLive ?? DefaultTimeToLive).TotalSeconds };
         var dead = new ConcurrentBag<ModelPushSubscription>();
 
