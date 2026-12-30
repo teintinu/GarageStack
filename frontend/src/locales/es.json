@@ -1882,6 +1882,7 @@
     "beamOn": "Encendida",
     "beamOff": "Apagada",
     "chargingPower": "Potencia de carga",
+    "chargeSpeed": "Velocidad de carga",
     "connector": "Conectado al cargador",
     "yes": "Sí",
     "no": "No",

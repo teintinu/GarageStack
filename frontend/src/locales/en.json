@@ -1882,6 +1882,7 @@
     "beamOn": "On",
     "beamOff": "Off",
     "chargingPower": "Charging power",
+    "chargeSpeed": "Charging speed",
     "connector": "Connected to charger",
     "yes": "Yes",
     "no": "No",

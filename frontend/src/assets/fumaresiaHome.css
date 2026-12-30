@@ -296,6 +296,13 @@
   overflow-wrap: anywhere;
 }
 
+.home-charge-limit {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
 .home-tyres h2 {
   display: flex;
   flex-wrap: wrap;

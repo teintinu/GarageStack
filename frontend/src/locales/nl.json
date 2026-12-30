@@ -1882,6 +1882,7 @@
     "beamOn": "Aan",
     "beamOff": "Uit",
     "chargingPower": "Laadvermogen",
+    "chargeSpeed": "Laadsnelheid",
     "connector": "Aangesloten op lader",
     "yes": "Ja",
     "no": "Nee",

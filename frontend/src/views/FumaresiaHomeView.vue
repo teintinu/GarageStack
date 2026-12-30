@@ -15,6 +15,7 @@ import ManualChargingModal from '@/components/ManualChargingModal.vue'
 import HomeLocationMap from '@/components/HomeLocationMap.vue'
 import BatteryBar from '@/components/BatteryBar.vue'
 import LiveRangeCard from '@/components/LiveRangeCard.vue'
+import ChargeCurrentLimitButton from '@/components/ChargeCurrentLimitButton.vue'
 import {
   usePwaAlertNotifications,
   type PwaAlertNotification,
@@ -47,6 +48,7 @@ import StatsChartCard from '@/components/StatsChartCard.vue'
 import { useClimateRunStore } from '@/stores/climateRun'
 import { useChargeLimitStore } from '@/stores/chargeLimit'
 import { autoStopSoc } from '@/utils/chargeLimit'
+import { plugsIn } from '@/utils/vehicleType'
 
 type HomeTab = 'car' | 'charge' | 'range' | 'care'
 
@@ -1061,7 +1063,14 @@ async function applyPlan() {
           <div class="home-grid home-grid--2">
             <div class="home-stat">
               <span>{{ t('home.chargingPower') }}</span>
-              <strong>{{ chargingPowerLabel }}</strong>
+              <div class="home-charge-limit">
+                <strong>{{ chargingPowerLabel }}</strong>
+                <ChargeCurrentLimitButton
+                  :vin="vin"
+                  :limit="status.chargeCurrentLimit"
+                  :can-set="plugsIn(store.effectiveVehicleType)"
+                />
+              </div>
             </div>
             <div class="home-stat">
               <span>{{ t('home.connector') }}</span>
