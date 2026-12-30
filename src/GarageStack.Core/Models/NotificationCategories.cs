@@ -15,6 +15,8 @@ public static class NotificationCategories
     public const string SlowPuncture = "slow-puncture";
     public const string LowEv = "low-ev";
     public const string ChargingComplete = "charging-complete";
+    // A charge is close to the target selected in the app, whether or not AutoStop will stop it.
+    public const string ChargingAlmostComplete = "charging-almost-complete";
     // Charging stopped for a fault the car named.
     public const string ChargingInterrupted = "charging-interrupted";
     public const string EngineStart = "engine-start";
@@ -98,7 +100,7 @@ public static class NotificationCategories
     /// <summary>The types a user can switch off, as the frontend's notification checklist offers them.</summary>
     public static readonly IReadOnlySet<string> Groups = new HashSet<string>(StringComparer.Ordinal)
     {
-        LowTyre, HighTyre, SlowPuncture, LowEv, ChargingComplete, ChargingInterrupted, EngineStart, UnlockedParked, AutoLocked, DoorsOpenParked,
+        LowTyre, HighTyre, SlowPuncture, LowEv, ChargingComplete, ChargingAlmostComplete, ChargingInterrupted, EngineStart, UnlockedParked, AutoLocked, DoorsOpenParked,
         WindowsOpenParked, MovedParked, VehicleMessage, ClimateSchedule, ClimateRun, Low12V, LowFuel, GatewayLogin, DataStale,
         PlaceArrival, PlaceDeparture, FavouriteRoute, Maintenance, Rdw, WeeklySummary, MonthlySummary,
     };

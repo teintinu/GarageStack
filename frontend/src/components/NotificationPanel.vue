@@ -28,6 +28,7 @@ const CATEGORY_ICONS: Record<string, string[]> = {
   'slow-puncture': ['fas', 'arrow-trend-down'],
   'low-ev': ['fas', 'battery-quarter'],
   'charging-complete': ['fas', 'plug-circle-check'],
+  'charging-almost-complete': ['fas', 'plug-circle-bolt'],
   'charging-interrupted': ['fas', 'plug-circle-exclamation'],
   'engine-start': ['fas', 'car'],
   'unlocked-parked': ['fas', 'lock-open'],

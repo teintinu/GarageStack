@@ -41,6 +41,7 @@ const NOTIFICATION_CATEGORY_LABEL_KEYS: Record<NotificationCategoryId, string> =
   'slow-puncture': 'slowPuncture',
   'low-ev': 'lowEv',
   'charging-complete': 'chargingComplete',
+  'charging-almost-complete': 'chargingAlmostComplete',
   'charging-interrupted': 'chargingInterrupted',
   'engine-start': 'engineStart',
   'unlocked-parked': 'unlockedParked',

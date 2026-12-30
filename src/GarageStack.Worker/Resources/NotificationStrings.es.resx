@@ -117,6 +117,12 @@
   <data name="ChargingCompleteBodyWithSoc" xml:space="preserve">
     <value>El coche ha terminado de cargarse (nivel de batería: {0} %)</value>
   </data>
+  <data name="ChargingAlmostCompleteTitle" xml:space="preserve">
+    <value>Carga casi terminada</value>
+  </data>
+  <data name="ChargingAlmostCompleteBody" xml:space="preserve">
+    <value>La carga está a punto de terminar, al alcanzar el {0}%</value>
+  </data>
   <data name="UnlockedParkedTitle" xml:space="preserve">
     <value>Coche dejado sin cerrar</value>
   </data>

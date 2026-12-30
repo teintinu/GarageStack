@@ -37,6 +37,8 @@ try
     builder.Services.AddHostedService<MqttConsumerService>();
     builder.Services.AddHostedService<WorkerHeartbeatService>();
     builder.Services.AddHostedService<PushNotificationCheckService>();
+    // Warns when a charge is close to the limit selected in the app, even when AutoStop is off.
+    builder.Services.AddHostedService<ChargingCompletionService>();
     builder.Services.AddHostedService<MaintenanceCheckService>();
     builder.Services.AddHostedService<TyreTrendCheckService>();
     builder.Services.AddHostedService<DrivingSummaryService>();

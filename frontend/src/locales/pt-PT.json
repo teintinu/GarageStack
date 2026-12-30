@@ -642,6 +642,7 @@
       "slowPuncture": "Possível furo lento",
       "lowEv": "Bateria EV baixa",
       "chargingComplete": "Carregamento concluído",
+      "chargingAlmostComplete": "Carregamento quase concluído",
       "chargingInterrupted": "Carregamento interrompido",
       "engineStart": "Arranque do motor",
       "unlockedParked": "Destrancado enquanto estacionado",
