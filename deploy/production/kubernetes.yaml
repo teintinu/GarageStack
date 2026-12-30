@@ -1,0 +1,185 @@
+# Produção 1.0.0 do GarageStack: API nova convivendo com o legado `api`/`frontend`
+# no namespace `garagestack`. Postgres, Mosquitto, Worker e gateway SAIC continuam
+# os mesmos (uma única conexão SAIC por vez). O PVC de chaves é próprio desta API.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: garagestack-api-keys
+  namespace: garagestack
+  labels:
+    app.kubernetes.io/name: garagestack-api
+    app.kubernetes.io/part-of: garagestack
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 100Mi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: garagestack-api
+  namespace: garagestack
+  labels:
+    app.kubernetes.io/name: garagestack-api
+    app.kubernetes.io/part-of: garagestack
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: garagestack-api
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: garagestack-api
+        app.kubernetes.io/part-of: garagestack
+    spec:
+      imagePullSecrets:
+        - name: ghcr-pull
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1654
+        runAsGroup: 1654
+        fsGroup: 1654
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: api
+          image: ghcr.io/teintinu/garagestack-api:sha-4b8dff9020eac3abfe3f29fa440169fd9b12f7d4
+          imagePullPolicy: IfNotPresent
+          command: ["dotnet", "GarageStack.Api.dll"]
+          ports:
+            - name: http
+              containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: garagestack-config
+          env:
+            - name: ASPNETCORE_HTTP_PORTS
+              value: "8080"
+            - name: OIDC_REDIRECT_URI
+              value: "https://fumaresia.teintinu.com/api/auth/oidc/callback"
+            - name: HOME
+              value: /tmp
+            - name: TMPDIR
+              value: /tmp
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: garagestack-secrets
+                  key: POSTGRES_PASSWORD
+            - name: ConnectionStrings__DefaultConnection
+              value: "Host=postgres;Port=5432;Database=garagestack;Username=garagestack;Password=$(POSTGRES_PASSWORD)"
+            - name: MQTT_BROKER_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: garagestack-secrets
+                  key: MQTT_BROKER_PASSWORD
+            - name: SAIC_USER
+              valueFrom:
+                secretKeyRef:
+                  name: garagestack-secrets
+                  key: SAIC_USER
+            - name: SAIC_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: garagestack-secrets
+                  key: SAIC_PASSWORD
+            - name: OIDC_CLIENT_ID
+              valueFrom:
+                secretKeyRef:
+                  name: garagestack-secrets
+                  key: OIDC_CLIENT_ID
+            - name: OIDC_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: garagestack-secrets
+                  key: OIDC_CLIENT_SECRET
+            - name: MOBILE_DEVICE_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: garagestack-secrets
+                  key: MOBILE_DEVICE_TOKEN
+            - name: VAPID_PUBLIC_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: garagestack-secrets
+                  key: VAPID_PUBLIC_KEY
+            - name: VAPID_PRIVATE_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: garagestack-secrets
+                  key: VAPID_PRIVATE_KEY
+            - name: OPENCHARGEMAP_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: garagestack-secrets
+                  key: OPENCHARGEMAP_API_KEY
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+            failureThreshold: 60
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 5
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 6
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 1Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: keys
+              mountPath: /app/keys
+            - name: logs
+              mountPath: /app/logs
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: keys
+          persistentVolumeClaim:
+            claimName: garagestack-api-keys
+        - name: logs
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: garagestack-api
+  namespace: garagestack
+  labels:
+    app.kubernetes.io/name: garagestack-api
+    app.kubernetes.io/part-of: garagestack
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: garagestack-api
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
