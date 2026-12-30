@@ -26,6 +26,8 @@ import { useBrowserNotifications } from '@/composables/useBrowserNotifications'
 import { useSignalR } from '@/composables/useSignalR'
 import { useGatewayStatus } from '@/composables/useGatewayStatus'
 import { useClimateRunStore } from '@/stores/climateRun'
+import { useChargeLimitStore } from '@/stores/chargeLimit'
+import { useNow } from '@/composables/useNow'
 import { useSettledAvailability } from '@/composables/useSettledAvailability'
 import { useFavicon } from '@/composables/useFavicon'
 import { usePageTitle } from '@/composables/usePageTitle'
@@ -39,7 +41,9 @@ import { useEscapeKey } from '@/composables/useEscapeKey'
 import { useAvatarPaint } from '@/composables/useAvatarPaint'
 import { autoLockApi } from '@/services/autoLockApi'
 import { mayPlugIn } from '@/utils/vehicleType'
-import { homeMode } from '@/utils/homeMode'
+import { chargingPowerKw, homeMode } from '@/utils/homeMode'
+import { estimateCharging } from '@/utils/chargingCalculator'
+import { formatTime } from '@/utils/format'
 
 const isDemoMode = import.meta.env.VITE_DEMO_MODE === 'true'
 const demoControlsOpen = ref(false)
@@ -55,6 +59,8 @@ useAvatarPaint(() => auth.username)
 const connection = useConnection()
 const vehicleStore = useVehicleStore()
 const { send: sendVehicleCommand } = useVehicleCommand()
+const chargeLimit = useChargeLimitStore()
+const now = useNow(30_000)
 const vehicleStatus = computed(() => vehicleStore.currentStatus)
 const {
   canRefresh: canRefreshTopbar,
@@ -65,9 +71,30 @@ const {
 const activeVehicleMode = computed(() =>
   vehicleStatus.value ? homeMode(vehicleStatus.value) : null,
 )
-const activeVehicleModeLabel = computed(() =>
-  activeVehicleMode.value ? t(`home.modes.${activeVehicleMode.value}`) : '',
-)
+const chargingEndsAt = computed(() => {
+  const car = vehicleStatus.value
+  if (!car || activeVehicleMode.value !== 'charging' || car.evSocPercent === null) return null
+  const power = chargingPowerKw(car)
+  if (power === null) return null
+  const estimate = estimateCharging(car.evSocPercent, {
+    activationFee: 0,
+    pricePerKwh: 0,
+    idlePricePerMinute: 0,
+    graceMinutes: 0,
+    targetSocPercent: chargeLimit.targetSocPercent,
+    powerKw: power,
+  })
+  if (!(estimate.timeMinutes > 0)) return null
+  return new Date(now.value + estimate.timeMinutes * 60_000)
+})
+const activeVehicleModeLabel = computed(() => {
+  const mode = activeVehicleMode.value
+  if (!mode) return ''
+  if (mode === 'charging' && chargingEndsAt.value) {
+    return t('home.modes.chargingUntil', { time: formatTime(chargingEndsAt.value) })
+  }
+  return t(`home.modes.${mode}`)
+})
 // A plain hybrid never charges from a plug, so its menu has no charge history.
 const showsChargeHistory = computed(() => mayPlugIn(vehicleStore.effectiveVehicleType))
 
@@ -276,7 +303,10 @@ const {
   onClimateRunChanged: (id) => climateRun.onChanged(id),
   // Telemetry that arrived while the connection was down never reached this page.
   onReconnected: () => {
-    if (vehicleStore.activeVin) void vehicleStore.fetchStatus(vehicleStore.activeVin)
+    if (vehicleStore.activeVin) {
+      void vehicleStore.fetchStatus(vehicleStore.activeVin)
+      void chargeLimit.fetchLimit(vehicleStore.activeVin)
+    }
     if (vehicleStore.activeVehicle) climateRun.onChanged(vehicleStore.activeVehicle.id)
     void gateway.refresh()
   },
@@ -298,7 +328,10 @@ watch(
       signalRAttempted.value = true
       startSignalR(id)
       void gateway.refresh()
-      if (vehicleStore.activeVin) void climateRun.fetchRun(vehicleStore.activeVin)
+      if (vehicleStore.activeVin) {
+        void climateRun.fetchRun(vehicleStore.activeVin)
+        void chargeLimit.fetchLimit(vehicleStore.activeVin)
+      }
     } else if (!authenticated) {
       signalRAttempted.value = false
       stopSignalR()

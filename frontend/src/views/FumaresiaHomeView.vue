@@ -2,6 +2,7 @@
 import '@/assets/fumaresiaHome.css'
 import { computed, onMounted, onUnmounted, ref, watch, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { storeToRefs } from 'pinia'
 import { useVehicleStore } from '@/stores/vehicle'
 import { useVehicleCommand } from '@/composables/useVehicleCommand'
 import { useUnits } from '@/composables/useUnits'
@@ -26,7 +27,6 @@ import {
   type ChargingPlan,
   type ChargingPlanChargerType,
 } from '@/services/chargingPlanApi'
-import { chargeLimitApi } from '@/services/chargeLimitApi'
 import { maintenanceApi, type MaintenanceItem } from '@/services/maintenanceApi'
 import { mapApi } from '@/services/mapApi'
 import { vehicleApi, type ChargeSession, type DailyStat } from '@/services/vehicleApi'
@@ -45,6 +45,7 @@ import type { Quantity } from '@/utils/units'
 import type { ChartData, ChartOptions } from 'chart.js'
 import StatsChartCard from '@/components/StatsChartCard.vue'
 import { useClimateRunStore } from '@/stores/climateRun'
+import { useChargeLimitStore } from '@/stores/chargeLimit'
 
 type HomeTab = 'car' | 'charge' | 'range' | 'care'
 
@@ -56,6 +57,12 @@ const store = useVehicleStore()
 const units = useUnits()
 const settings = useUiSettingsStore()
 const climateRun = useClimateRunStore()
+const chargeLimit = useChargeLimitStore()
+const {
+  targetSocPercent: planTarget,
+  autoStop: planAutoStop,
+  error: chargeLimitError,
+} = storeToRefs(chargeLimit)
 const { send } = useVehicleCommand()
 const { refresh: refreshCar, refreshing, canRefresh } = useRefresh()
 const now = useNow(1000)
@@ -66,11 +73,8 @@ const actionError = ref(false)
 const activeTab = ref<HomeTab>('car')
 const planError = ref(false)
 const planApplied = ref(false)
-const planTarget = ref<80 | 100>(80)
-const planAutoStop = ref(true)
 // Only 80 with AutoStop on stops early; otherwise the car or charger ends the charge at 100%.
 const chargeStopAt = computed(() => (planTarget.value === 80 && planAutoStop.value ? 80 : 100))
-const chargeLimitError = ref(false)
 const planHistory = ref<ChargingPlan[]>([])
 const pendingModalPlan = ref<ChargingPlan | null>(null)
 const chargeSession = ref<ChargeSession | null>(null)
@@ -517,37 +521,12 @@ async function fetchPlans() {
 
 async function fetchChargeLimit() {
   if (!vin.value) return
-  const car = vin.value
-  try {
-    const limit = await chargeLimitApi.get(car)
-    if (vin.value !== car) return
-    planTarget.value = limit.targetSocPercent >= 100 ? 100 : 80
-    planAutoStop.value = limit.autoStop
-    chargeLimitError.value = false
-  } catch {
-    // Keeps the last known limit; the user sees the save error if they try to change it.
-  }
+  await chargeLimit.fetchLimit(vin.value)
 }
 
 async function saveChargeLimit() {
   if (!vin.value) return
-  const car = vin.value
-  const target = planTarget.value
-  const autoStop = planAutoStop.value
-  try {
-    const saved = await chargeLimitApi.save(car, {
-      targetSocPercent: target,
-      autoStop,
-    })
-    if (vin.value !== car) return
-    if (planTarget.value === target && planAutoStop.value === autoStop) {
-      planTarget.value = saved.targetSocPercent >= 100 ? 100 : 80
-      planAutoStop.value = saved.autoStop
-    }
-    chargeLimitError.value = false
-  } catch {
-    chargeLimitError.value = true
-  }
+  await chargeLimit.saveLimit(vin.value, planTarget.value, planAutoStop.value)
 }
 
 async function fetchMaintenance() {

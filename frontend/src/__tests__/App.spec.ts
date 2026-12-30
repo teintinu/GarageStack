@@ -24,6 +24,9 @@ const vehicle = vi.hoisted(() => ({
   status: null as {
     isAvailable: boolean | null
     isCharging?: boolean | null
+    evSocPercent?: number | null
+    hvPower?: number | null
+    chargerConnected?: boolean | null
     climateOn?: boolean | null
     isLocked?: boolean | null
   } | null,
@@ -99,6 +102,16 @@ const climateRun = vi.hoisted(() => ({
 
 vi.mock('@/stores/climateRun', () => ({ useClimateRunStore: () => climateRun }))
 
+const chargeLimit = vi.hoisted(() => ({
+  targetSocPercent: 80 as 80 | 100,
+  autoStop: true,
+  error: false,
+  fetchLimit: vi.fn<(vin: string) => Promise<void>>(),
+  saveLimit: vi.fn<(vin: string, target: 80 | 100, stop: boolean) => Promise<void>>(),
+}))
+
+vi.mock('@/stores/chargeLimit', () => ({ useChargeLimitStore: () => chargeLimit }))
+
 const autoLock = vi.hoisted(() => ({
   get: vi.fn<() => Promise<{ lockAttempting: boolean }>>(),
 }))
@@ -136,7 +149,25 @@ vi.mock('@/composables/useVehicleNotificationTidy', () => ({
 // Its template imports the app icon from public/, which only Vite resolves.
 vi.mock('@/components/PwaInstallModal.vue', () => ({ default: { render: () => null } }))
 
-const i18n = createI18n({ legacy: false, locale: 'en', missingWarn: false, fallbackWarn: false })
+const i18n = createI18n({
+  legacy: false,
+  locale: 'en',
+  missingWarn: false,
+  fallbackWarn: false,
+  messages: {
+    en: {
+      home: {
+        modes: {
+          parked: 'Parked',
+          plugged: 'Plugged in',
+          driving: 'Driving',
+          charging: 'Charging',
+          chargingUntil: 'Charging until {time}',
+        },
+      },
+    },
+  },
+})
 const Page = defineComponent({ render: () => null })
 const DetailModalStub = defineComponent({
   props: { open: Boolean, title: String },
@@ -154,6 +185,13 @@ beforeEach(() => {
   climateRun.startMax.mockResolvedValue(true)
   vehicleCommand.send.mockReset()
   vehicleCommand.send.mockResolvedValue(true)
+  chargeLimit.targetSocPercent = 80
+  chargeLimit.autoStop = true
+  chargeLimit.error = false
+  chargeLimit.fetchLimit.mockReset()
+  chargeLimit.fetchLimit.mockResolvedValue(undefined)
+  chargeLimit.saveLimit.mockReset()
+  chargeLimit.saveLimit.mockResolvedValue(undefined)
   climateRun.active = null
 })
 
@@ -256,6 +294,28 @@ describe('App top bar', () => {
     const wrapper = await mountAt('/')
 
     expect(wrapper.find('.mobile-topbar__vehicle-status--charging').exists()).toBe(true)
+  })
+
+  it('predicts the charging end using the selected target, even without stopping there', async () => {
+    live.state!.activeVin = 'FAKEVN00000000001'
+    vehicle.status = {
+      isAvailable: true,
+      isCharging: true,
+      isLocked: true,
+      evSocPercent: 50,
+      hvPower: -10,
+    }
+    chargeLimit.targetSocPercent = 80
+    chargeLimit.autoStop = false
+    const at80 = await mountAt('/')
+    const text80 = at80.find('.mobile-topbar__vehicle-status').text()
+    expect(text80).toMatch(/^Charging until /)
+
+    chargeLimit.targetSocPercent = 100
+    const at100 = await mountAt('/')
+    const text100 = at100.find('.mobile-topbar__vehicle-status').text()
+    expect(text100).toMatch(/^Charging until /)
+    expect(text100).not.toBe(text80)
   })
 
   it('spins the climate icon when the car is being climatised', async () => {

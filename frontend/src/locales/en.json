@@ -1864,7 +1864,8 @@
       "parked": "Parked",
       "plugged": "Parked, connected",
       "driving": "Driving",
-      "charging": "Charging"
+      "charging": "Charging",
+      "chargingUntil": "Charging until {time}"
     },
     "soc": "Battery",
     "range": "Range",

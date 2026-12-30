@@ -1864,7 +1864,8 @@
       "parked": "Geparkeerd",
       "plugged": "Geparkeerd, aangesloten",
       "driving": "Rijden",
-      "charging": "Laden"
+      "charging": "Laden",
+      "chargingUntil": "Laden tot {time}"
     },
     "soc": "Accu",
     "range": "Actieradius",

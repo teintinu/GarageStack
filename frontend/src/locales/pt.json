@@ -1864,7 +1864,8 @@
       "parked": "Parado",
       "plugged": "Parado, conectado",
       "driving": "Dirigindo",
-      "charging": "Carregando"
+      "charging": "Carregando",
+      "chargingUntil": "Carregando até {time}"
     },
     "soc": "Bateria",
     "range": "Autonomia",
