@@ -29,6 +29,9 @@ export function useBrowserNotifications() {
 
   async function show(notification: AppNotification): Promise<void> {
     if (!('Notification' in window) || Notification.permission !== 'granted') return
+    // Read here means it was kept for the history while this phone was at the car. It is not an
+    // alert to raise again as a browser notification.
+    if (notification.isRead) return
 
     const category = notificationCategoryId(notification.category)
     if (

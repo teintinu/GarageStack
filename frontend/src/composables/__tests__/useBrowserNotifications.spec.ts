@@ -70,6 +70,15 @@ describe('useBrowserNotifications', () => {
     ])
   })
 
+  it('does not show a notification already marked read', async () => {
+    stubNotification('granted')
+    stubPushSubscription(false)
+
+    await useBrowserNotifications().show({ ...doorLeftOpen, isRead: true })
+
+    expect(shown).toEqual([])
+  })
+
   it('leaves it to the service worker when this browser is subscribed to push', async () => {
     stubNotification('granted')
     stubPushSubscription(true)
