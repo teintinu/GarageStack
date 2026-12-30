@@ -45,6 +45,10 @@ O build importa a imagem nos dois nós (control plane e worker); sem isso o pod 
 `ErrImagePull` quando o agendador escolhe o nó que não tem a imagem. A API roda as migrações do
 banco ao iniciar.
 
+O limite global de requisições por minuto é `RATE_LIMIT_GLOBAL_PER_MINUTE` no ConfigMap. O valor
+atual, 600, comporta vários PWAs abertos atrás do mesmo IP. Os limites mais rígidos de login,
+widget e exportação continuam valendo.
+
 Depois de alterar o Worker, use `./deploy/agent-deploy.sh --api-only --skip-tests` (ou o deploy
 completo): ele monta a imagem local do Worker, importa nos dois nós e reinicia o deployment.
 Antes a imagem do Worker vinha do GHCR e alterações locais não eram publicadas.

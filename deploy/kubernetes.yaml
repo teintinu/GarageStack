@@ -32,6 +32,10 @@ data:
   CORS_ORIGIN: "https://__HOST__"
   AUTH_PASSWORD_LOGIN_ENABLED: "false"
   AUTH_COOKIE_SECURE: "true"
+  # Several open PWAs and the car status polling share one NAT address. 120/min was too tight
+  # for that and made the API answer 429 during normal use; 600/min leaves room without removing
+  # the protection. Login and the tighter per-endpoint limits stay in force.
+  RATE_LIMIT_GLOBAL_PER_MINUTE: "600"
   OIDC_AUTHORITY: "https://accounts.google.com"
   OIDC_PROVIDER_NAME: "Google"
   OIDC_SCOPES: "openid profile email"
