@@ -92,6 +92,7 @@ vi.mock('@/composables/useSignalR', () => ({
 const climateRun = vi.hoisted(() => ({
   onChanged: vi.fn<(vehicleId: number) => void>(),
   fetchRun: vi.fn<(vin: string) => Promise<void>>(),
+  startMax: vi.fn<(vin: string) => Promise<boolean>>(),
   active: null as { until: string } | null,
 }))
 
@@ -103,6 +104,14 @@ const autoLock = vi.hoisted(() => ({
 
 vi.mock('@/services/autoLockApi', () => ({
   autoLockApi: { get: autoLock.get, save: vi.fn<() => Promise<never>>() },
+}))
+
+const vehicleCommand = vi.hoisted(() => ({
+  send: vi.fn<(vin: string, command: string, value: string) => Promise<boolean>>(),
+}))
+
+vi.mock('@/composables/useVehicleCommand', () => ({
+  useVehicleCommand: () => ({ send: vehicleCommand.send, sending: ref<string | null>(null) }),
 }))
 
 const gateway = vi.hoisted(() => ({ signedIn: null as boolean | null }))
@@ -134,6 +143,10 @@ beforeEach(() => {
   autoLock.get.mockResolvedValue({ lockAttempting: false })
   climateRun.fetchRun.mockReset()
   climateRun.fetchRun.mockResolvedValue(undefined)
+  climateRun.startMax.mockReset()
+  climateRun.startMax.mockResolvedValue(true)
+  vehicleCommand.send.mockReset()
+  vehicleCommand.send.mockResolvedValue(true)
   climateRun.active = null
 })
 
@@ -250,6 +263,48 @@ describe('App top bar', () => {
     const icon = wrapper.find('.topbar-status--active font-awesome-icon-stub')
     expect(icon.attributes('icon')).toBe('lock')
     expect(icon.attributes('shake')).toBe('true')
+  })
+
+  it('starts the maximum climate from the topbar icon', async () => {
+    session.authenticated = true
+    vehicle.active = { id: 7 }
+    live.state!.activeVin = 'FAKEVN00000000001'
+    vehicle.status = { isAvailable: true, climateOn: false, isLocked: true }
+    const wrapper = await mountAt('/')
+
+    await wrapper.find('.topbar-status--button').trigger('click')
+    await flushPromises()
+
+    expect(climateRun.startMax).toHaveBeenCalledWith('FAKEVN00000000001')
+  })
+
+  it('switches climate off when its topbar icon is tapped while on', async () => {
+    session.authenticated = true
+    vehicle.active = { id: 7 }
+    live.state!.activeVin = 'FAKEVN00000000001'
+    vehicle.status = { isAvailable: true, climateOn: true, isLocked: true }
+    const wrapper = await mountAt('/')
+    climateRun.fetchRun.mockClear()
+
+    await wrapper.find('.topbar-status--button').trigger('click')
+    await flushPromises()
+
+    expect(vehicleCommand.send).toHaveBeenCalledWith('FAKEVN00000000001', 'climate', 'off')
+    expect(climateRun.fetchRun).toHaveBeenCalledWith('FAKEVN00000000001')
+  })
+
+  it('shows both indicators while the car is charging', async () => {
+    session.authenticated = true
+    vehicle.active = { id: 7 }
+    live.state!.activeVin = 'FAKEVN00000000001'
+    vehicle.status = { isAvailable: true, climateOn: true, isLocked: true }
+    const wrapper = await mountAt('/')
+
+    expect(wrapper.findAll('.topbar-status')).toHaveLength(2)
+    expect(wrapper.find('.topbar-status--active font-awesome-icon-stub').attributes('icon')).toBe(
+      'snowflake',
+    )
+    expect(wrapper.find('.topbar-status--locked').exists()).toBe(true)
   })
 
   // The car's data being fetched shows as a line under the bar while the menu is shut; the open

@@ -24,10 +24,9 @@
     "fused": "Aangevuld met telefoon-GPS"
   },
   "topbar": {
-    "climateOn": "Klimaatregeling aan",
-    "climateOff": "Klimaatregeling uit",
     "locked": "Deuren vergrendeld",
     "unlocked": "Deuren ontgrendeld",
+    "lockUnknown": "Deurvergrendeling onbekend",
     "locking": "Vergrendelen"
   },
   "nav": {
@@ -1899,12 +1898,8 @@
     "planApplied": "Laadsessie vastgelegd.",
     "planError": "De laadsessie kon niet worden vastgelegd.",
     "chargeLimitError": "Het laadlimiet kon niet worden opgeslagen.",
-    "maxClimateTitle": "Maximale klimaatregeling",
-    "maxClimateHint": "Zet bij een geparkeerde auto de klimaatregeling op maximaal (16 °C) gedurende ongeveer 10 minuten en daarna weer uit.",
-    "maxClimateActive": "Maximale klimaatregeling aan tot {time}.",
     "maxClimateStart": "Maximale klimaatregeling starten",
     "maxClimateStop": "Klimaatregeling uitzetten",
-    "maxClimateError": "De maximale klimaatregeling kon niet worden gestart.",
     "beamWarning": "Dimlicht staat uit. Zet het aan om een boete te voorkomen.",
     "tabs": {
       "car": "Auto",

@@ -33,7 +33,7 @@ import { chargingPowerKw, homeMode, secondsLeft, type HomeMode } from '@/utils/h
 import { RANGE_MODEL, auxPowerKw, rangeCalibration, rangeEstimates } from '@/utils/rangeModel'
 import { chargerTypeForPower, estimateCharging } from '@/utils/chargingCalculator'
 import { formatCurrency } from '@/utils/currency'
-import { formatDate, formatNumber, formatTime, numberLocale } from '@/utils/format'
+import { formatDate, formatNumber, numberLocale } from '@/utils/format'
 import { priceStats } from '@/utils/priceStats'
 import { newestFinishedCharges, newestPendingCharges } from '@/utils/chargingPlans'
 import { formatDurationMs } from '@/utils/tripRows'
@@ -68,8 +68,6 @@ const planApplied = ref(false)
 const planTarget = ref<80 | 100>(80)
 const planAutoStop = ref(true)
 const chargeLimitError = ref(false)
-const maxClimateError = ref(false)
-const maxClimateStarting = ref(false)
 const planHistory = ref<ChargingPlan[]>([])
 const pendingModalPlan = ref<ChargingPlan | null>(null)
 const chargeSession = ref<ChargeSession | null>(null)
@@ -175,14 +173,6 @@ const status = computed(() => store.currentStatus)
 const vin = computed(() => store.activeVin)
 const mode = computed<HomeMode | null>(() => (status.value ? homeMode(status.value) : null))
 const modeTitle = computed(() => (mode.value ? t(`home.modes.${mode.value}`) : ''))
-// The server only accepts the maximum refresh while the car reports itself parked.
-const canMaxClimate = computed(
-  () => status.value?.engineRunning === false && (status.value.speed ?? 0) < 1,
-)
-const maxClimateRun = computed(() => {
-  const run = climateRun.active
-  return run && Date.parse(run.until) > now.value ? run : null
-})
 const modeIcon = computed(() => {
   switch (mode.value) {
     case 'charging':
@@ -853,23 +843,6 @@ async function stopCharging() {
   await runCommand('charging', 'false')
 }
 
-async function startMaxClimate() {
-  if (!vin.value || maxClimateStarting.value) return
-  maxClimateError.value = false
-  maxClimateStarting.value = true
-  try {
-    const started = await climateRun.startMax(vin.value)
-    if (!started) maxClimateError.value = true
-  } finally {
-    maxClimateStarting.value = false
-  }
-}
-
-async function stopClimate() {
-  maxClimateError.value = false
-  await runCommand('climate', 'off')
-}
-
 async function cancelAlert(alert: SafetyAlert) {
   if (!vin.value) return
   alerts.value = alerts.value.filter((item) => item.id !== alert.id)
@@ -1049,35 +1022,6 @@ async function applyPlan() {
         </div>
 
         <HomeLocationMap />
-
-        <section v-if="canMaxClimate" class="card home-climate">
-          <h2>{{ t('home.maxClimateTitle') }}</h2>
-          <p class="home-note">{{ t('home.maxClimateHint') }}</p>
-          <p v-if="maxClimateRun" class="home-note">
-            {{ t('home.maxClimateActive', { time: formatTime(maxClimateRun.until) }) }}
-          </p>
-          <div class="home-actions">
-            <button
-              type="button"
-              class="btn btn-primary"
-              :disabled="maxClimateStarting || store.anySending"
-              @click="startMaxClimate"
-            >
-              <font-awesome-icon icon="snowflake" />
-              {{ maxClimateStarting ? t('control.pending') : t('home.maxClimateStart') }}
-            </button>
-            <button
-              v-if="maxClimateRun"
-              type="button"
-              class="btn btn-secondary"
-              :disabled="store.anySending"
-              @click="stopClimate"
-            >
-              {{ t('home.maxClimateStop') }}
-            </button>
-          </div>
-          <p v-if="maxClimateError" class="home-error">{{ t('home.maxClimateError') }}</p>
-        </section>
 
         <section v-if="carIssues.length > 0" class="card home-issues">
           <h2>{{ t('home.issuesTitle') }}</h2>

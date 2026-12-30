@@ -99,7 +99,7 @@ public static class ClimateRunEndpoints
         {
             var vehicle = httpContext.ResolvedVehicle();
             var snapshot = await telemetry.GetCurrentStateAsync(vehicle.Id, ct);
-            if (snapshot is not { EngineRunning: false } || (snapshot.Speed ?? 0) >= 1)
+            if (snapshot is null || snapshot.EngineRunning == true || (snapshot.Speed ?? 0) >= 1)
                 return ApiProblems.Problem(StatusCodes.Status409Conflict, NotParkedCode,
                     "The car must be parked to switch climate on at maximum");
             if (vehicle.SaicUser is null)

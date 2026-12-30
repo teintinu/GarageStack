@@ -24,10 +24,9 @@
     "fused": "Preenchido com o GPS do telemóvel"
   },
   "topbar": {
-    "climateOn": "Climatização ligada",
-    "climateOff": "Climatização desligada",
     "locked": "Portas trancadas",
     "unlocked": "Portas destrancadas",
+    "lockUnknown": "Estado das portas desconhecido",
     "locking": "A tentar trancar"
   },
   "nav": {
@@ -1899,12 +1898,8 @@
     "planApplied": "Carregamento registado.",
     "planError": "Não foi possível registar o carregamento.",
     "chargeLimitError": "Não foi possível guardar o limite de carregamento.",
-    "maxClimateTitle": "Climatização máxima",
-    "maxClimateHint": "Com o carro parado, liga a climatização no máximo (16 °C) durante cerca de 10 minutos e depois desliga.",
-    "maxClimateActive": "Climatização máxima ligada até às {time}.",
     "maxClimateStart": "Ligar climatização máxima",
     "maxClimateStop": "Desligar climatização",
-    "maxClimateError": "Não foi possível ligar a climatização máxima.",
     "beamWarning": "Médios desligados. Ligue-os para evitar uma multa.",
     "tabs": {
       "car": "Carro",

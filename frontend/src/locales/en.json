@@ -24,10 +24,9 @@
     "fused": "Filled from phone GPS"
   },
   "topbar": {
-    "climateOn": "Climate on",
-    "climateOff": "Climate off",
     "locked": "Doors locked",
     "unlocked": "Doors unlocked",
+    "lockUnknown": "Door lock state unknown",
     "locking": "Trying to lock"
   },
   "nav": {
@@ -1899,12 +1898,8 @@
     "planApplied": "Charge registered.",
     "planError": "Could not register the charge.",
     "chargeLimitError": "Could not save the charging limit.",
-    "maxClimateTitle": "Maximum climate",
-    "maxClimateHint": "While the car is parked, switches climate on at maximum (16 °C) for about 10 minutes, then switches it off.",
-    "maxClimateActive": "Maximum climate on until {time}.",
     "maxClimateStart": "Start maximum climate",
     "maxClimateStop": "Turn climate off",
-    "maxClimateError": "Could not start maximum climate.",
     "beamWarning": "Low beam is off. Turn it on to avoid a fine.",
     "tabs": {
       "car": "Car",

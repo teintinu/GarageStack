@@ -24,10 +24,9 @@
     "fused": "Completado con GPS del teléfono"
   },
   "topbar": {
-    "climateOn": "Climatización encendida",
-    "climateOff": "Climatización apagada",
     "locked": "Puertas bloqueadas",
     "unlocked": "Puertas desbloqueadas",
+    "lockUnknown": "Estado de las puertas desconocido",
     "locking": "Intentando bloquear"
   },
   "nav": {
@@ -1899,12 +1898,8 @@
     "planApplied": "Carga registrada.",
     "planError": "No se pudo registrar la carga.",
     "chargeLimitError": "No se pudo guardar el límite de carga.",
-    "maxClimateTitle": "Climatización máxima",
-    "maxClimateHint": "Con el coche aparcado, enciende la climatización al máximo (16 °C) durante unos 10 minutos y después se apaga.",
-    "maxClimateActive": "Climatización máxima encendida hasta las {time}.",
     "maxClimateStart": "Encender climatización máxima",
     "maxClimateStop": "Apagar climatización",
-    "maxClimateError": "No se pudo encender la climatización máxima.",
     "beamWarning": "La luz de cruce está apagada. Enciéndela para evitar una multa.",
     "tabs": {
       "car": "Coche",

@@ -31,6 +31,7 @@ import { usePageTitle } from '@/composables/usePageTitle'
 import { useScreenWakeLock } from '@/composables/useScreenWakeLock'
 import { usePhoneGpsRecorder } from '@/composables/usePhoneGpsRecorder'
 import { useRefresh } from '@/composables/useRefresh'
+import { useVehicleCommand } from '@/composables/useVehicleCommand'
 import { useVehicleNotificationTidy } from '@/composables/useVehicleNotificationTidy'
 import { useEscapeKey } from '@/composables/useEscapeKey'
 import { useAvatarPaint } from '@/composables/useAvatarPaint'
@@ -52,6 +53,7 @@ useAvatarPaint(() => auth.username)
 // so its menu entry is not offered without the server.
 const connection = useConnection()
 const vehicleStore = useVehicleStore()
+const { send: sendVehicleCommand } = useVehicleCommand()
 const vehicleStatus = computed(() => vehicleStore.currentStatus)
 const {
   canRefresh: canRefreshTopbar,
@@ -81,9 +83,30 @@ const gatewaySignedOut = computed(() => gateway.signedIn.value === false)
 const climateActive = computed(
   () => vehicleStatus.value?.climateOn === true || climateRun.active != null,
 )
-const climateLabel = computed(() =>
-  t(climateActive.value ? 'topbar.climateOn' : 'topbar.climateOff'),
+// The server accepts the maximum refresh when the car is not being driven: parked or charging.
+const climateCanActivate = computed(
+  () => vehicleStatus.value?.engineRunning !== true && (vehicleStatus.value?.speed ?? 0) < 1,
 )
+const climateLabel = computed(() =>
+  climateActive.value ? t('home.maxClimateStop') : t('home.maxClimateStart'),
+)
+const climateBusy = ref(false)
+
+async function toggleClimate() {
+  const vin = vehicleStore.activeVin
+  if (!vin || climateBusy.value) return
+  climateBusy.value = true
+  try {
+    if (climateActive.value) {
+      await sendVehicleCommand(vin, 'climate', 'off')
+      await climateRun.fetchRun(vin)
+    } else {
+      await climateRun.startMax(vin)
+    }
+  } finally {
+    climateBusy.value = false
+  }
+}
 
 const lockAttempting = ref(false)
 let lockPoll: ReturnType<typeof setInterval> | null = null
@@ -130,6 +153,7 @@ function syncLockPolling() {
 }
 
 const lockState = computed(() => {
+  if (!vehicleStore.activeVin) return null
   const locked = vehicleStatus.value?.isLocked
   if (locked === true) {
     return { icon: 'lock', label: t('topbar.locked'), trying: false }
@@ -139,7 +163,9 @@ const lockState = computed(() => {
       ? { icon: 'lock', label: t('topbar.locking'), trying: true }
       : { icon: 'lock-open', label: t('topbar.unlocked'), trying: false }
   }
-  return lockAttempting.value ? { icon: 'lock', label: t('topbar.locking'), trying: true } : null
+  return lockAttempting.value
+    ? { icon: 'lock', label: t('topbar.locking'), trying: true }
+    : { icon: 'lock', label: t('topbar.lockUnknown'), trying: false }
 })
 
 watch(
@@ -339,16 +365,19 @@ watch(
         <!-- The page's own buttons, which ViewHeader moves here on a phone. -->
         <div id="mobile-topbar-page-actions" class="mobile-topbar__slot" />
         <span class="mobile-topbar__indicators">
-          <span
+          <button
             v-if="vehicleStore.activeVin"
-            class="topbar-status"
+            type="button"
+            class="topbar-status topbar-status--button"
             :class="{ 'topbar-status--active': climateActive }"
-            role="img"
+            :disabled="climateBusy || (!climateActive && !climateCanActivate)"
+            :aria-pressed="climateActive"
             :aria-label="climateLabel"
             :title="climateLabel"
+            @click="toggleClimate"
           >
             <font-awesome-icon icon="snowflake" :spin="climateActive" />
-          </span>
+          </button>
           <span
             v-if="lockState"
             class="topbar-status"
