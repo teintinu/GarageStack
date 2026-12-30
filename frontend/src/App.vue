@@ -34,9 +34,9 @@ import { useRefresh } from '@/composables/useRefresh'
 import { useVehicleNotificationTidy } from '@/composables/useVehicleNotificationTidy'
 import { useEscapeKey } from '@/composables/useEscapeKey'
 import { useAvatarPaint } from '@/composables/useAvatarPaint'
+import { autoLockApi } from '@/services/autoLockApi'
 import { mayPlugIn } from '@/utils/vehicleType'
 import { homeMode } from '@/utils/homeMode'
-import { vehicleLabels } from '@/utils/vehicleLabels'
 import { APP_VERSION } from '@/utils/appVersion'
 
 const isDemoMode = import.meta.env.VITE_DEMO_MODE === 'true'
@@ -59,11 +59,6 @@ const {
   disabled: refreshTopbarDisabled,
   refresh: refreshTopbar,
 } = useRefresh()
-const activeVehicleLabel = computed(
-  () =>
-    vehicleLabels(vehicleStore.vehicles).find((car) => car.vin === vehicleStore.activeVin)?.label ??
-    null,
-)
 const activeVehicleMode = computed(() =>
   vehicleStatus.value ? homeMode(vehicleStatus.value) : null,
 )
@@ -83,6 +78,75 @@ const isAvailable = useSettledAvailability(
 const gateway = useGatewayStatus()
 const climateRun = useClimateRunStore()
 const gatewaySignedOut = computed(() => gateway.signedIn.value === false)
+const climateActive = computed(
+  () => vehicleStatus.value?.climateOn === true || climateRun.active != null,
+)
+const climateLabel = computed(() =>
+  t(climateActive.value ? 'topbar.climateOn' : 'topbar.climateOff'),
+)
+
+const lockAttempting = ref(false)
+let lockPoll: ReturnType<typeof setInterval> | null = null
+let lockPollVin: string | null = null
+let lockPollInFlight = false
+
+async function refreshLockAttempt() {
+  const vin = vehicleStore.activeVin
+  if (!vin || lockPollInFlight) return
+  lockPollInFlight = true
+  try {
+    const rule = await autoLockApi.get(vin)
+    if (vehicleStore.activeVin !== vin) return
+    lockAttempting.value = rule.lockAttempting
+  } catch {
+    // Keep the last known indication; telemetry still says whether the car is locked.
+  } finally {
+    lockPollInFlight = false
+  }
+}
+
+function stopLockPolling() {
+  if (lockPoll) clearInterval(lockPoll)
+  lockPoll = null
+  lockPollVin = null
+}
+
+function syncLockPolling() {
+  const vin = vehicleStore.activeVin
+  const shouldPoll = Boolean(vin) && auth.isAuthenticated && vehicleStatus.value?.isLocked !== true
+  if (!shouldPoll) {
+    stopLockPolling()
+    lockAttempting.value = false
+    return
+  }
+  if (lockPoll && lockPollVin === vin) return
+  stopLockPolling()
+  lockPollVin = vin
+  void refreshLockAttempt()
+  lockPoll = setInterval(() => {
+    if (document.visibilityState === 'hidden') return
+    void refreshLockAttempt()
+  }, 5000)
+}
+
+const lockState = computed(() => {
+  const locked = vehicleStatus.value?.isLocked
+  if (locked === true) {
+    return { icon: 'lock', label: t('topbar.locked'), trying: false }
+  }
+  if (locked === false) {
+    return lockAttempting.value
+      ? { icon: 'lock', label: t('topbar.locking'), trying: true }
+      : { icon: 'lock-open', label: t('topbar.unlocked'), trying: false }
+  }
+  return lockAttempting.value ? { icon: 'lock', label: t('topbar.locking'), trying: true } : null
+})
+
+watch(
+  [() => vehicleStore.activeVin, () => auth.isAuthenticated, () => vehicleStatus.value?.isLocked],
+  syncLockPolling,
+  { immediate: true },
+)
 
 const {
   notifications,
@@ -126,6 +190,7 @@ watch(isAvailable, (now, prev) => {
 
 onBeforeUnmount(() => {
   if (toastTimer) clearTimeout(toastTimer)
+  stopLockPolling()
 })
 
 useFavicon()
@@ -174,6 +239,7 @@ watch(
       signalRAttempted.value = true
       startSignalR(id)
       void gateway.refresh()
+      if (vehicleStore.activeVin) void climateRun.fetchRun(vehicleStore.activeVin)
     } else if (!authenticated) {
       signalRAttempted.value = false
       stopSignalR()
@@ -249,8 +315,8 @@ watch(
       >
         <font-awesome-icon :icon="menuOpen ? 'xmark' : 'bars'" />
       </button>
-      <div v-if="route.name === 'home' && activeVehicleLabel" class="mobile-topbar__vehicle">
-        <span class="mobile-topbar__vehicle-name">{{ activeVehicleLabel }}</span>
+      <div v-if="route.name === 'home' && vehicleStore.activeVin" class="mobile-topbar__vehicle">
+        <span class="mobile-topbar__vehicle-name">Fumaresia</span>
         <span v-if="activeVehicleModeLabel" class="mobile-topbar__vehicle-status">
           {{ activeVehicleModeLabel }}
         </span>
@@ -272,10 +338,31 @@ watch(
         </button>
         <!-- The page's own buttons, which ViewHeader moves here on a phone. -->
         <div id="mobile-topbar-page-actions" class="mobile-topbar__slot" />
-        <button class="notif-bell" :aria-label="notificationsLabel" @click="togglePanel">
-          <font-awesome-icon icon="bell" />
-          <CountBadge :count="unreadCount" alert corner />
-        </button>
+        <span class="mobile-topbar__indicators">
+          <span
+            v-if="vehicleStore.activeVin"
+            class="topbar-status"
+            :class="{ 'topbar-status--active': climateActive }"
+            role="img"
+            :aria-label="climateLabel"
+            :title="climateLabel"
+          >
+            <font-awesome-icon icon="snowflake" :spin="climateActive" />
+          </span>
+          <span
+            v-if="lockState"
+            class="topbar-status"
+            :class="{
+              'topbar-status--active': lockState.trying,
+              'topbar-status--locked': vehicleStatus?.isLocked === true,
+            }"
+            role="img"
+            :aria-label="lockState.label"
+            :title="lockState.label"
+          >
+            <font-awesome-icon :icon="lockState.icon" :shake="lockState.trying" />
+          </span>
+        </span>
       </div>
       <!-- The car's data being fetched; the open menu shows it on its Refresh button instead. -->
       <RefreshBar v-if="!menuOpen" :active="vehicleStore.loading" />

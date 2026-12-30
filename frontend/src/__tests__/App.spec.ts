@@ -1,4 +1,4 @@
-import { afterEach, describe, it, expect, vi } from 'vitest'
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
 import { defineComponent, ref } from 'vue'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createI18n } from 'vue-i18n'
@@ -21,7 +21,11 @@ vi.mock('@/stores/auth', () => ({
 const vehicle = vi.hoisted(() => ({
   type: 'bev',
   active: null as { id: number } | null,
-  status: null as { isAvailable: boolean | null } | null,
+  status: null as {
+    isAvailable: boolean | null
+    climateOn?: boolean | null
+    isLocked?: boolean | null
+  } | null,
 }))
 // What the routed page is keyed on, reactive so a test can play the list arriving or a switch.
 const live = vi.hoisted(() => ({
@@ -85,9 +89,21 @@ vi.mock('@/composables/useSignalR', () => ({
   },
 }))
 
-const climateRun = vi.hoisted(() => ({ onChanged: vi.fn<(vehicleId: number) => void>() }))
+const climateRun = vi.hoisted(() => ({
+  onChanged: vi.fn<(vehicleId: number) => void>(),
+  fetchRun: vi.fn<(vin: string) => Promise<void>>(),
+  active: null as { until: string } | null,
+}))
 
 vi.mock('@/stores/climateRun', () => ({ useClimateRunStore: () => climateRun }))
+
+const autoLock = vi.hoisted(() => ({
+  get: vi.fn<() => Promise<{ lockAttempting: boolean }>>(),
+}))
+
+vi.mock('@/services/autoLockApi', () => ({
+  autoLockApi: { get: autoLock.get, save: vi.fn<() => Promise<never>>() },
+}))
 
 const gateway = vi.hoisted(() => ({ signedIn: null as boolean | null }))
 
@@ -113,11 +129,19 @@ vi.mock('@/components/PwaInstallModal.vue', () => ({ default: { render: () => nu
 const i18n = createI18n({ legacy: false, locale: 'en', missingWarn: false, fallbackWarn: false })
 const Page = defineComponent({ render: () => null })
 
+beforeEach(() => {
+  autoLock.get.mockReset()
+  autoLock.get.mockResolvedValue({ lockAttempting: false })
+  climateRun.fetchRun.mockReset()
+  climateRun.fetchRun.mockResolvedValue(undefined)
+  climateRun.active = null
+})
+
 async function mountAt(path: string) {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
-      { path: '/', component: Page },
+      { path: '/', name: 'home', component: Page },
       { path: '/map', component: Page },
       { path: '/login', name: 'login', component: Page },
     ],
@@ -175,16 +199,57 @@ describe('App mobile menu', () => {
 })
 
 describe('App top bar', () => {
-  // On a phone the page's own buttons land in the slot; with the bell they form one evenly spaced
-  // group, the slot coming first so the bell stays at the far end.
-  it('keeps the bell in one group with the teleported buttons, after them', async () => {
+  afterEach(() => {
+    session.authenticated = false
+    vehicle.active = null
+    vehicle.status = null
+    live.state!.activeVin = null
+  })
+
+  // On a phone the page's own buttons land in the slot; with the status indicators they form one
+  // evenly spaced group, the slot coming first so the indicators stay at the far end.
+  it('keeps the status indicators in one group with the teleported buttons, after them', async () => {
     const wrapper = await mountAt('/')
 
     const group = wrapper.find('.mobile-topbar__actions')
     const children = group.element.children
-    expect(children).toHaveLength(2)
-    expect(children[0]?.id).toBe('mobile-topbar-page-actions')
-    expect(children[1]?.classList.contains('notif-bell')).toBe(true)
+    const slot = [...children].find((child) => child.id === 'mobile-topbar-page-actions')
+    expect(slot).toBeTruthy()
+    expect(children[children.length - 1]?.classList.contains('mobile-topbar__indicators')).toBe(
+      true,
+    )
+  })
+
+  it('names the car Fumaresia beside the menu button', async () => {
+    vehicle.active = { id: 7 }
+    live.state!.activeVin = 'FAKEVN00000000001'
+    const wrapper = await mountAt('/')
+
+    expect(wrapper.find('.mobile-topbar__vehicle-name').text()).toBe('Fumaresia')
+  })
+
+  it('spins the climate icon when the car is being climatised', async () => {
+    live.state!.activeVin = 'FAKEVN00000000001'
+    vehicle.status = { isAvailable: true, climateOn: true, isLocked: true }
+    const wrapper = await mountAt('/')
+
+    const icon = wrapper.find('.topbar-status--active font-awesome-icon-stub')
+    expect(icon.attributes('icon')).toBe('snowflake')
+    expect(icon.attributes('spin')).toBe('true')
+  })
+
+  it('animates the lock while the backend is still trying to lock it', async () => {
+    session.authenticated = true
+    vehicle.active = { id: 7 }
+    live.state!.activeVin = 'FAKEVN00000000001'
+    vehicle.status = { isAvailable: true, climateOn: false, isLocked: false }
+    autoLock.get.mockResolvedValue({ lockAttempting: true })
+    const wrapper = await mountAt('/')
+    await flushPromises()
+
+    const icon = wrapper.find('.topbar-status--active font-awesome-icon-stub')
+    expect(icon.attributes('icon')).toBe('lock')
+    expect(icon.attributes('shake')).toBe('true')
   })
 
   // The car's data being fetched shows as a line under the bar while the menu is shut; the open

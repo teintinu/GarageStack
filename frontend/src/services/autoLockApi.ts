@@ -23,6 +23,10 @@ export interface AutoLock extends AutoLockSettings {
   lastTrigger: AutoLockTrigger | null
   /** The car's reason when the last lock failed, as it gave it. */
   lastDetail: string | null
+  /** When the user last asked the app to lock it, while that request is still being followed up. */
+  lockRequestedAt: string | null
+  /** Whether the backend is still trying to lock the car, by the app or by walk-away locking. */
+  lockAttempting: boolean
 }
 
 /** The ranges the API takes (AutoLockLimits). */

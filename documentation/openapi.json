@@ -9601,7 +9601,9 @@
           "lastRunAt",
           "lastOutcome",
           "lastTrigger",
-          "lastDetail"
+          "lastDetail",
+          "lockRequestedAt",
+          "lockAttempting"
         ],
         "type": "object",
         "properties": {
@@ -9651,6 +9653,16 @@
               "null",
               "string"
             ]
+          },
+          "lockRequestedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "lockAttempting": {
+            "type": "boolean"
           }
         },
         "description": "The rule, with how the last lock went: when, what made it lock, and the car's answer."

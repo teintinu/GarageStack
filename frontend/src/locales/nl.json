@@ -23,6 +23,13 @@
     "phonePoints": "Telefoon-GPS (paarse stippen)",
     "fused": "Aangevuld met telefoon-GPS"
   },
+  "topbar": {
+    "climateOn": "Klimaatregeling aan",
+    "climateOff": "Klimaatregeling uit",
+    "locked": "Deuren vergrendeld",
+    "unlocked": "Deuren ontgrendeld",
+    "locking": "Vergrendelen"
+  },
   "nav": {
     "dashboard": "Dashboard",
     "home": "Start",

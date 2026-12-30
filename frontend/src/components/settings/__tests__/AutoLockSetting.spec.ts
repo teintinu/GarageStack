@@ -29,6 +29,8 @@ const off: AutoLock = {
   lastOutcome: null,
   lastTrigger: null,
   lastDetail: null,
+  lockRequestedAt: null,
+  lockAttempting: false,
 }
 
 const lockedLastNight: AutoLock = {

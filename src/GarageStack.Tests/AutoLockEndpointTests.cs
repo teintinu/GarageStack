@@ -107,6 +107,8 @@ public sealed class AutoLockEndpointTests : ApiHostTests
             var rule = await scope.ServiceProvider.GetRequiredService<IAutoLockRuleRepository>().GetAsync(vehicleId, ct);
             Assert.NotNull(rule?.LockRequestedAt);
         }
+        var attempting = await client.GetFromJsonAsync<JsonElement>(Url, ct);
+        Assert.True(attempting.GetProperty("lockAttempting").GetBoolean());
 
         var unlocked = await client.PostAsJsonAsync($"{commands}/lock", new { value = "False" }, ct);
 
@@ -118,5 +120,7 @@ public sealed class AutoLockEndpointTests : ApiHostTests
             var rule = await scope.ServiceProvider.GetRequiredService<IAutoLockRuleRepository>().GetAsync(vehicleId, ct);
             Assert.Null(rule?.LockRequestedAt);
         }
+        var idle = await client.GetFromJsonAsync<JsonElement>(Url, ct);
+        Assert.False(idle.GetProperty("lockAttempting").GetBoolean());
     }
 }

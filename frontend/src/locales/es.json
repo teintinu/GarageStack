@@ -23,6 +23,13 @@
     "phonePoints": "GPS del teléfono (puntos morados)",
     "fused": "Completado con GPS del teléfono"
   },
+  "topbar": {
+    "climateOn": "Climatización encendida",
+    "climateOff": "Climatización apagada",
+    "locked": "Puertas bloqueadas",
+    "unlocked": "Puertas desbloqueadas",
+    "locking": "Intentando bloquear"
+  },
   "nav": {
     "dashboard": "Panel de control",
     "home": "Inicio",

@@ -23,6 +23,13 @@
     "phonePoints": "Phone GPS (dotted purple)",
     "fused": "Filled from phone GPS"
   },
+  "topbar": {
+    "climateOn": "Climate on",
+    "climateOff": "Climate off",
+    "locked": "Doors locked",
+    "unlocked": "Doors unlocked",
+    "locking": "Trying to lock"
+  },
   "nav": {
     "dashboard": "Dashboard",
     "home": "Home",

@@ -19,7 +19,7 @@ public static class AutoLockEndpoints
         group.MapGet("/", async (HttpContext httpContext, IAutoLockRuleRepository rules, CancellationToken ct) =>
         {
             var vehicle = httpContext.ResolvedVehicle();
-            return Results.Ok(ToDto(await rules.GetAsync(vehicle.Id, ct)));
+            return Results.Ok(ToDto(await rules.GetAsync(vehicle.Id, ct), vehicle.LastParkedAt));
         })
         .Produces<AutoLockDto>()
         .WithSummary("Whether the car is locked when left unlocked, how, and how the last lock went");
@@ -37,7 +37,7 @@ public static class AutoLockEndpoints
                 r.UsePhone = req.UsePhone;
                 r.PhoneDistanceMeters = req.PhoneDistanceMeters;
             }, ct);
-            return Results.Ok(ToDto(rule));
+            return Results.Ok(ToDto(rule, vehicle.LastParkedAt));
         })
         .Produces<AutoLockDto>()
         .ProducesProblem(StatusCodes.Status400BadRequest)
@@ -58,11 +58,16 @@ public static class AutoLockEndpoints
     }
 
     // A car never set up reads as switched off, with the defaults a first save starts from.
-    internal static AutoLockDto ToDto(AutoLockRule? rule)
+    internal static AutoLockDto ToDto(AutoLockRule? rule, DateTime? lastParkedAt)
     {
+        var saved = rule;
         rule ??= new AutoLockRule();
+        var attempting = rule.LockRequestedAt is not null
+            || (rule.Enabled && rule.HandledParkedAt is { } handled && handled == lastParkedAt
+                && rule.LastOutcome is AutoLockOutcome.Failed or AutoLockOutcome.NoAnswer);
         return new(rule.Enabled, rule.DelayMinutes, rule.UsePhone, rule.PhoneDistanceMeters,
-            AsUtc(rule.LastRunAt), rule.LastOutcome, rule.LastTrigger, rule.LastDetail);
+            AsUtc(rule.LastRunAt), rule.LastOutcome, rule.LastTrigger, rule.LastDetail,
+            AsUtc(saved?.LockRequestedAt), attempting);
     }
 
     // Postgres hands timestamps back as UTC, the in-memory demo database without a kind; either
@@ -81,4 +86,5 @@ public record AutoLockRequest(bool Enabled, int DelayMinutes, bool UsePhone, int
 /// <summary>The rule, with how the last lock went: when, what made it lock, and the car's answer.</summary>
 public record AutoLockDto(
     bool Enabled, int DelayMinutes, bool UsePhone, int PhoneDistanceMeters,
-    DateTime? LastRunAt, AutoLockOutcome? LastOutcome, AutoLockTrigger? LastTrigger, string? LastDetail);
+    DateTime? LastRunAt, AutoLockOutcome? LastOutcome, AutoLockTrigger? LastTrigger, string? LastDetail,
+    DateTime? LockRequestedAt, bool LockAttempting);

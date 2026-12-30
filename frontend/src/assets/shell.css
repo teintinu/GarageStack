@@ -115,9 +115,9 @@
   flex-shrink: 0;
 }
 
-/* The page's own buttons (teleported in by ViewHeader) and the bell, as one group. The bell's
-   count is the furthest right anything goes: it ends on the cards' right edge, as the menu icon
-   starts on their left one. */
+/* The page's own buttons (teleported in by ViewHeader) and the car indicators, as one group.
+   The indicators are the furthest right anything goes: they end on the cards' right edge, as
+   the menu icon starts on their left one. */
 .mobile-topbar__vehicle {
   display: flex;
   flex-direction: column;
@@ -156,6 +156,38 @@
   align-items: center;
   gap: var(--topbar-gap);
   margin-right: calc(-1 * var(--topbar-badge-inset));
+}
+
+.mobile-topbar__indicators {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.topbar-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.85rem;
+  height: 1.85rem;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  color: var(--color-text-muted);
+  font-size: 0.95rem;
+  flex-shrink: 0;
+  transition:
+    color 0.15s,
+    border-color 0.15s;
+}
+
+.topbar-status--active {
+  color: var(--color-primary);
+  border-color: var(--color-primary);
+}
+
+.topbar-status--locked {
+  color: var(--color-success-text);
+  border-color: var(--color-success-text);
 }
 
 /* A count on one of the bar's buttons sits on its icon's corner, inside the button, in a ring of

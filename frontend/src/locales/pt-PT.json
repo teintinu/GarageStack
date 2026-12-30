@@ -23,6 +23,13 @@
     "phonePoints": "GPS do telemóvel (pontilhado roxo)",
     "fused": "Preenchido com o GPS do telemóvel"
   },
+  "topbar": {
+    "climateOn": "Climatização ligada",
+    "climateOff": "Climatização desligada",
+    "locked": "Portas trancadas",
+    "unlocked": "Portas destrancadas",
+    "locking": "A tentar trancar"
+  },
   "nav": {
     "dashboard": "Painel",
     "home": "Início",
