@@ -9,6 +9,12 @@ public class PushSubscription
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     /// <summary>
+    /// The device's IANA time zone, sent when it registers for push, so a notification written by
+    /// the Worker can show a clock time the user reads in their own zone.
+    /// </summary>
+    public string TimeZoneId { get; set; } = "UTC";
+
+    /// <summary>
     /// The notification types this device switched off (<see cref="NotificationCategories.Groups"/>).
     /// The checklist is kept per device, so each browser's subscription carries its own.
     /// </summary>

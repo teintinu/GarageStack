@@ -47,6 +47,21 @@ public class PushSubscriptionUpsertTests
     }
 
     [Fact]
+    public async Task StoresTheDeviceTimeZone_AndLeavesItAloneWhenThePageDoesNotSendIt()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var db = CreateDb();
+        var repo = new PushSubscriptionRepository(db);
+
+        await PushEndpoints.UpsertSubscriptionAsync(repo, new PushSubscribeRequest(
+            Endpoint, "p256dh", "auth", TimeZoneId: "America/Fortaleza"), ct);
+        Assert.Equal("America/Fortaleza", (await db.PushSubscriptions.SingleAsync(ct)).TimeZoneId);
+
+        await PushEndpoints.UpsertSubscriptionAsync(repo, new PushSubscribeRequest(Endpoint, "p256dh", "auth"), ct);
+        Assert.Equal("America/Fortaleza", (await db.PushSubscriptions.SingleAsync(ct)).TimeZoneId);
+    }
+
+    [Fact]
     public async Task UpdatesTheKeysWhenTheBrowserRotatedThem()
     {
         var ct = TestContext.Current.CancellationToken;
@@ -214,8 +229,8 @@ public class PushSubscriptionUpsertTests
         var ct = TestContext.Current.CancellationToken;
         await using var db = CreateDb();
         var repo = new PushSubscriptionRepository(db);
-        await repo.UpsertAsync(Endpoint, "p256dh", "auth", null, null, null, ct);
-        await repo.UpsertAsync("https://push.example/other", "p256dh", "auth", null, null, null, ct);
+        await repo.UpsertAsync(Endpoint, "p256dh", "auth", null, null, null, null, ct);
+        await repo.UpsertAsync("https://push.example/other", "p256dh", "auth", null, null, null, null, ct);
 
         await repo.RemoveAsync([Endpoint, "https://push.example/unknown"], ct);
 

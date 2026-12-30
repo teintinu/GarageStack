@@ -12,6 +12,7 @@ export const pushApi = {
     excludedCategories?: readonly string[],
     includedCategories?: readonly string[],
     excludedCategoriesByVehicle?: VehicleExclusions,
+    timeZoneId?: string,
   ) =>
     send('/api/push/subscribe', 'POST', {
       endpoint,
@@ -20,6 +21,7 @@ export const pushApi = {
       excludedCategories,
       includedCategories,
       excludedCategoriesByVehicle,
+      timeZoneId,
     }),
   unsubscribe: (endpoint: string) => send('/api/push/unsubscribe', 'POST', { endpoint }),
 }

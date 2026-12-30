@@ -6,8 +6,8 @@ namespace GarageStack.Tests;
 // that points at a public push service, never at a host on the server's own network.
 public class PushSubscriptionValidationTests
 {
-    private static string? Rule(string endpoint, string p256dh = "p256dh", string auth = "auth") =>
-        PushEndpoints.ValidateSubscription(new PushSubscribeRequest(endpoint, p256dh, auth))?.Code;
+    private static string? Rule(string endpoint, string p256dh = "p256dh", string auth = "auth", string? timeZoneId = null) =>
+        PushEndpoints.ValidateSubscription(new PushSubscribeRequest(endpoint, p256dh, auth, TimeZoneId: timeZoneId))?.Code;
 
     [Theory]
     [InlineData("https://fcm.googleapis.com/fcm/send/abc:APA91b")]
@@ -56,5 +56,12 @@ public class PushSubscriptionValidationTests
     public void NamesAMissingPartAsIncomplete(string endpoint, string p256dh, string auth)
     {
         Assert.Equal("push.subscriptionIncomplete", Rule(endpoint, p256dh, auth));
+    }
+
+    [Fact]
+    public void AcceptsAKnownTimeZone_AndRefusesAnUnknownOne()
+    {
+        Assert.Null(Rule("https://push.example/x", timeZoneId: "America/Fortaleza"));
+        Assert.Equal("push.timeZoneUnknown", Rule("https://push.example/x", timeZoneId: "Not/AZone"));
     }
 }

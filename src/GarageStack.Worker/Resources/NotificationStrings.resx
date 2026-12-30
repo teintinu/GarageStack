@@ -126,11 +126,11 @@
   <data name="ChargingAlmostCompleteTitle" xml:space="preserve">
     <value>Charging almost complete</value>
   </data>
-  <data name="ChargingAlmostCompleteBody" xml:space="preserve">
-    <value>{0} {1}% · {2} kW · ~{3} min · target {4}%</value>
+  <data name="ChargingProgressBody" xml:space="preserve">
+    <value>{0}% → {1}% · until {2} · {3} kW</value>
   </data>
-  <data name="ChargingAlmostCompleteBodyNoPower" xml:space="preserve">
-    <value>{0} {1}% · target {2}%</value>
+  <data name="ChargingProgressBodyNoPower" xml:space="preserve">
+    <value>{0}% → {1}%</value>
   </data>
   <data name="UnlockedParkedTitle" xml:space="preserve">
     <value>Car Left Unlocked</value>

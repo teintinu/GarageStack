@@ -12739,6 +12739,12 @@
                 "type": "string"
               }
             }
+          },
+          "timeZoneId": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
