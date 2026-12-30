@@ -123,18 +123,31 @@ const climateLabel = computed(() =>
   climateActive.value ? t('home.maxClimateStop') : t('home.maxClimateStart'),
 )
 const climateBusy = ref(false)
+const climateStopConfirmOpen = ref(false)
 
 async function toggleClimate() {
   const vin = vehicleStore.activeVin
   if (!vin || climateBusy.value) return
+  if (climateActive.value) {
+    climateStopConfirmOpen.value = true
+    return
+  }
   climateBusy.value = true
   try {
-    if (climateActive.value) {
-      await sendVehicleCommand(vin, 'climate', 'off')
-      await climateRun.fetchRun(vin)
-    } else {
-      await climateRun.startMax(vin)
-    }
+    await climateRun.startMax(vin)
+  } finally {
+    climateBusy.value = false
+  }
+}
+
+async function confirmStopClimate() {
+  climateStopConfirmOpen.value = false
+  const vin = vehicleStore.activeVin
+  if (!vin || climateBusy.value) return
+  climateBusy.value = true
+  try {
+    await sendVehicleCommand(vin, 'climate', 'off')
+    await climateRun.fetchRun(vin)
   } finally {
     climateBusy.value = false
   }
@@ -652,6 +665,32 @@ watch(
         >
           <font-awesome-icon icon="lock-open" />
           {{ t('control.unlock') }}
+        </button>
+      </template>
+    </DetailModal>
+    <DetailModal
+      :open="climateStopConfirmOpen"
+      :title="t('control.confirmClimateOff')"
+      @close="climateStopConfirmOpen = false"
+    >
+      <p class="text-muted">{{ t('control.climateOffBody') }}</p>
+      <template #footer>
+        <button
+          type="button"
+          class="btn btn-outline-secondary"
+          @click="climateStopConfirmOpen = false"
+        >
+          {{ t('common.cancel') }}
+        </button>
+        <button
+          type="button"
+          class="btn btn-primary"
+          data-test="climate-stop-confirm"
+          :disabled="climateBusy"
+          @click="confirmStopClimate"
+        >
+          <font-awesome-icon icon="snowflake" />
+          {{ t('home.maxClimateStop') }}
         </button>
       </template>
     </DetailModal>

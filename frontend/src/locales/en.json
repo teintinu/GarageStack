@@ -476,6 +476,8 @@
     "confirmUnlockCable": "Unlock?",
     "confirmUnlock": "Unlock?",
     "unlockBody": "Are you sure you want to unlock the car?",
+    "confirmClimateOff": "Turn climate off?",
+    "climateOffBody": "Are you sure you want to turn climate off?",
     "confirmStopCharging": "Stop?",
     "openBoot": "Open",
     "confirmOpenBoot": "Open?",

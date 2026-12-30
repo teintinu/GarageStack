@@ -476,6 +476,8 @@
     "confirmUnlockCable": "¿Desbloquear?",
     "confirmUnlock": "¿Desbloquear?",
     "unlockBody": "¿Seguro que quieres desbloquear el coche?",
+    "confirmClimateOff": "¿Apagar la climatización?",
+    "climateOffBody": "¿Seguro que quieres apagar la climatización?",
     "confirmStopCharging": "¿Detener?",
     "openBoot": "Abrir el maletero",
     "confirmOpenBoot": "¿Abrir?",

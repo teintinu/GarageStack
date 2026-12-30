@@ -356,7 +356,7 @@ describe('App top bar', () => {
     expect(climateRun.startMax).toHaveBeenCalledWith('FAKEVN00000000001')
   })
 
-  it('switches climate off when its topbar icon is tapped while on', async () => {
+  it('asks before switching climate off when its topbar icon is tapped while on', async () => {
     session.authenticated = true
     vehicle.active = { id: 7 }
     live.state!.activeVin = 'FAKEVN00000000001'
@@ -365,6 +365,13 @@ describe('App top bar', () => {
     climateRun.fetchRun.mockClear()
 
     await wrapper.find('.topbar-status--climate').trigger('click')
+    await flushPromises()
+
+    expect(vehicleCommand.send).not.toHaveBeenCalled()
+    const confirm = wrapper.find('[data-test="climate-stop-confirm"]')
+    expect(confirm.exists()).toBe(true)
+
+    await confirm.trigger('click')
     await flushPromises()
 
     expect(vehicleCommand.send).toHaveBeenCalledWith('FAKEVN00000000001', 'climate', 'off')

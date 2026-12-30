@@ -476,6 +476,8 @@
     "confirmUnlockCable": "Ontgrendelen?",
     "confirmUnlock": "Ontgrendelen?",
     "unlockBody": "Weet je zeker dat je de auto wilt ontgrendelen?",
+    "confirmClimateOff": "Klimaatregeling uitzetten?",
+    "climateOffBody": "Weet je zeker dat je de klimaatregeling wilt uitzetten?",
     "confirmStopCharging": "Stoppen?",
     "openBoot": "Openen",
     "confirmOpenBoot": "Openen?",

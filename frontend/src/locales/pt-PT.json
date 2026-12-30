@@ -476,6 +476,8 @@
     "confirmUnlockCable": "Destrancar?",
     "confirmUnlock": "Destrancar?",
     "unlockBody": "Tem a certeza de que quer destrancar o carro?",
+    "confirmClimateOff": "Desligar climatização?",
+    "climateOffBody": "Tem a certeza de que quer desligar a climatização?",
     "confirmStopCharging": "Parar?",
     "openBoot": "Abrir",
     "confirmOpenBoot": "Abrir?",
