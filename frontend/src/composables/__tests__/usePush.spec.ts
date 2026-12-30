@@ -17,6 +17,7 @@ vi.mock('@/services/pushApi', () => ({
           i?: readonly string[],
           v?: Readonly<Record<string, readonly string[]>>,
           tz?: string,
+          tracker?: string,
         ) => Promise<void>
       >(),
     unsubscribe: vi.fn<(e: string) => Promise<void>>(),
@@ -118,6 +119,7 @@ describe('usePush on load', () => {
       undefined,
       undefined,
       expect.any(String),
+      expect.any(String),
     )
     expect(pushManager.subscribe).not.toHaveBeenCalled()
     expect(api().pushState.value).toBe('subscribed')
@@ -141,6 +143,7 @@ describe('usePush on load', () => {
       undefined,
       undefined,
       undefined,
+      expect.any(String),
       expect.any(String),
     )
     expect(api().pushState.value).toBe('subscribed')
@@ -207,6 +210,7 @@ describe('usePush on load', () => {
       undefined,
       undefined,
       expect.any(String),
+      expect.any(String),
     )
     expect(api().pushState.value).toBe('subscribed')
   })
@@ -267,6 +271,7 @@ describe('usePush togglePush', () => {
       undefined,
       undefined,
       expect.any(String),
+      expect.any(String),
     )
     expect(api().pushState.value).toBe('subscribed')
     expect(api().pushError.value).toBe(false)
@@ -305,6 +310,7 @@ describe('usePush and the types this device switched off', () => {
       undefined,
       undefined,
       expect.any(String),
+      expect.any(String),
     )
   })
 
@@ -326,6 +332,7 @@ describe('usePush and the types this device switched off', () => {
       undefined,
       undefined,
       expect.any(String),
+      expect.any(String),
     )
   })
 
@@ -343,6 +350,7 @@ describe('usePush and the types this device switched off', () => {
       [],
       ['weekly-summary'],
       undefined,
+      expect.any(String),
       expect.any(String),
     )
   })
@@ -365,6 +373,7 @@ describe('usePush and the types this device switched off', () => {
       undefined,
       { '2': ['doors-open-parked'] },
       expect.any(String),
+      expect.any(String),
     )
   })
 
@@ -385,6 +394,7 @@ describe('usePush and the types this device switched off', () => {
       undefined,
       undefined,
       {},
+      expect.any(String),
       expect.any(String),
     )
   })
@@ -420,6 +430,7 @@ describe('resyncPushSubscription', () => {
       ['doors-open-parked'],
       [],
       {},
+      expect.any(String),
       expect.any(String),
     )
     expect(pushManager.subscribe).not.toHaveBeenCalled()

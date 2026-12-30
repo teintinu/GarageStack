@@ -2,6 +2,7 @@ import { ref, onMounted } from 'vue'
 import { pushApi } from '@/services/pushApi'
 import type { VehicleExclusions } from '@/utils/notificationCategories'
 import { browserTimeZone } from '@/utils/dates'
+import { phoneTrackerId } from '@/utils/phoneGps'
 
 function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
   const padding = '='.repeat((4 - (base64String.length % 4)) % 4)
@@ -36,6 +37,7 @@ function registerWithServer(sub: PushSubscription, options: UsePushOptions): Pro
     options.includedCategories?.(),
     options.excludedCategoriesByVehicle?.(),
     browserTimeZone(),
+    phoneTrackerId(),
   )
 }
 

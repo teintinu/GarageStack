@@ -14,12 +14,13 @@ public interface IPushSubscriptionRepository
     /// and safe to run twice at once. A null <paramref name="excludedCategories"/>,
     /// <paramref name="includedCategories"/> or <paramref name="excludedCategoriesByVehicle"/>
     /// (the types switched off for one car only, by vehicle id) leaves that stored choice as it is;
-    /// a null <paramref name="timeZoneId"/> leaves the device's stored zone as it is.
+    /// a null <paramref name="timeZoneId"/> or <paramref name="phoneTrackerId"/> leaves that stored
+    /// value as it is.
     /// </summary>
     Task UpsertAsync(
         string endpoint, string p256DhKey, string authKey, IReadOnlyList<string>? excludedCategories,
         IReadOnlyList<string>? includedCategories, IReadOnlyDictionary<int, List<string>>? excludedCategoriesByVehicle,
-        string? timeZoneId,
+        string? timeZoneId, string? phoneTrackerId,
         CancellationToken ct = default);
 
     /// <summary>Removes the subscriptions with these endpoints; unknown ones are ignored.</summary>

@@ -73,6 +73,9 @@ public static class PushEndpoints
             || (req.TimeZoneId is { Length: > 0 } zone && !TimeZoneInfo.TryFindSystemTimeZoneById(zone, out _)))
             return new("push.timeZoneUnknown", "TimeZoneId must be a known IANA time zone");
 
+        if (req.PhoneTrackerId is { Length: > 0 } tracker && !PhonePositionBatch.IsTrackerId(tracker))
+            return new("push.trackerInvalid", "PhoneTrackerId must be the device's 8 to 64 letter, digit or dash id");
+
         return null;
     }
 
@@ -109,6 +112,7 @@ public static class PushEndpoints
             req.IncludedCategories is { } included ? KnownGroups(included.Where(NotificationCategories.OptInGroups.Contains)) : null,
             req.ExcludedCategoriesByVehicle is { } byVehicle ? VehicleCategoryExclusions.Normalize(byVehicle) : null,
             req.TimeZoneId,
+            req.PhoneTrackerId,
             ct);
 
     // Only the types the checklist offers, once each and in one order, so an unchanged list
@@ -120,12 +124,14 @@ public static class PushEndpoints
 // ExcludedCategories: the notification types this device switched off for every car; IncludedCategories:
 // the opt-in ones it switched on (the weekly and monthly summaries); ExcludedCategoriesByVehicle: the
 // types it switched off for one car only, by vehicle id; TimeZoneId: the device's IANA time zone,
-// used for clock times in notifications. Null leaves that stored choice as it is.
+// used for clock times in notifications; PhoneTrackerId: the id its GPS positions are uploaded
+// under, used to skip an engine-start push while the phone is at the car. Null leaves that stored
+// choice as it is.
 public record PushSubscribeRequest(
     string Endpoint, string P256DhKey, string AuthKey,
     IReadOnlyList<string>? ExcludedCategories = null, IReadOnlyList<string>? IncludedCategories = null,
     IReadOnlyDictionary<int, IReadOnlyList<string>>? ExcludedCategoriesByVehicle = null,
-    string? TimeZoneId = null);
+    string? TimeZoneId = null, string? PhoneTrackerId = null);
 public record PushUnsubscribeRequest(string Endpoint);
 
 /// <summary>The server's VAPID public key, which a browser subscribes to push with.</summary>

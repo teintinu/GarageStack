@@ -76,12 +76,45 @@ public sealed class PushSenderService : IPushSender, IDisposable
         TimeSpan? timeToLive = null, string? tag = null, bool? renotify = null)
     {
         int? unreadCount = null;
+        var subscriptions = new List<ModelPushSubscription>();
+        var nearPhoneTrackers = new HashSet<string>(StringComparer.Ordinal);
+        var suppressedForAll = false;
+
+        using var scope = _scopeFactory.CreateScope();
+
+        // Each device switched its own types off, for every car or for one. The in-app record below
+        // is shared and kept regardless; only the push to a device that does not want this type
+        // for this car is left out. Loaded before the record so an engine-start notice for a
+        // phone at the car is kept in the history without counting as unseen.
+        if (_pushClient is not null)
+        {
+            try
+            {
+                var subscriptionRepository = scope.ServiceProvider.GetRequiredService<IPushSubscriptionRepository>();
+                subscriptions = (await subscriptionRepository.ListAsync(ct))
+                    .Where(s => NotificationCategories.IsWanted(
+                        category, s.ExcludedCategories, s.IncludedCategories, s.ExcludedCategoriesFor(vehicleId)))
+                    .ToList();
+                if (subscriptions.Count > 0
+                    && category == NotificationCategories.EngineStart
+                    && vehicleId is { } carId)
+                {
+                    nearPhoneTrackers = await PhoneTrackersAtCarAsync(scope.ServiceProvider, carId, ct);
+                    suppressedForAll = subscriptions.All(s => PhoneAtCar(s, nearPhoneTrackers));
+                }
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _logger.LogWarning(ex, "Failed to check whether the phone is at the car; engine-start push will proceed");
+                nearPhoneTrackers.Clear();
+                suppressedForAll = false;
+            }
+        }
 
         // Always persist so the in-app bell works regardless of push configuration
         try
         {
-            using var recordScope = _scopeFactory.CreateScope();
-            var notifications = recordScope.ServiceProvider.GetRequiredService<INotificationRepository>();
+            var notifications = scope.ServiceProvider.GetRequiredService<INotificationRepository>();
             var record = new AppNotification
             {
                 Title = title,
@@ -89,6 +122,8 @@ public sealed class PushSenderService : IPushSender, IDisposable
                 CreatedAt = _clock.GetUtcNow().UtcDateTime,
                 Category = category,
                 VehicleId = vehicleId,
+                // Kept for the history while the phone was at the car, but not counted as unseen.
+                IsRead = suppressedForAll,
             };
             await notifications.AddAsync(record, ct);
             unreadCount = await notifications.CountUnreadAsync(ct);
@@ -96,7 +131,7 @@ public sealed class PushSenderService : IPushSender, IDisposable
             // Signal the API process via PostgreSQL so connected browser clients get
             // an immediate notificationReceived push without polling.
             var payload = NotificationCreatedPayload.From(record, unreadCount);
-            var db = recordScope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             await db.Database.NotifyAsync(PgChannels.NotificationCreated, payload.ToJson(), ct);
         }
         catch (Exception ex)
@@ -104,18 +139,7 @@ public sealed class PushSenderService : IPushSender, IDisposable
             _logger.LogWarning(ex, "Failed to persist notification record, push delivery will still proceed");
         }
 
-        if (_pushClient is null) return;
-
-        using var scope = _scopeFactory.CreateScope();
-        var subscriptionRepository = scope.ServiceProvider.GetRequiredService<IPushSubscriptionRepository>();
-        // Each device switched its own types off, for every car or for one. The in-app record above
-        // is shared and kept regardless; only the push to a device that does not want this type
-        // for this car is left out.
-        var subscriptions = (await subscriptionRepository.ListAsync(ct))
-            .Where(s => NotificationCategories.IsWanted(
-                category, s.ExcludedCategories, s.IncludedCategories, s.ExcludedCategoriesFor(vehicleId)))
-            .ToList();
-        if (subscriptions.Count == 0) return;
+        if (_pushClient is null || subscriptions.Count == 0) return;
 
         // Only re-queried if persistence above failed before it could compute this itself.
         unreadCount ??= await scope.ServiceProvider.GetRequiredService<INotificationRepository>().CountUnreadAsync(ct);
@@ -139,6 +163,12 @@ public sealed class PushSenderService : IPushSender, IDisposable
         using var throttle = new SemaphoreSlim(MaxConcurrentDeliveries);
         await Task.WhenAll(subscriptions.Select(async sub =>
         {
+            if (category == NotificationCategories.EngineStart && PhoneAtCar(sub, nearPhoneTrackers))
+            {
+                _logger.LogInformation(
+                    "Engine-start push skipped for vehicleId={VehicleId}: the phone is at the car", vehicleId);
+                return;
+            }
             await throttle.WaitAsync(ct);
             try
             {
@@ -170,8 +200,33 @@ public sealed class PushSenderService : IPushSender, IDisposable
 
         // The push service said these subscriptions are gone for good.
         if (dead.Count > 0)
-            await subscriptionRepository.RemoveAsync([.. dead.Select(d => d.Endpoint).Distinct()], ct);
+            await scope.ServiceProvider.GetRequiredService<IPushSubscriptionRepository>()
+                .RemoveAsync([.. dead.Select(d => d.Endpoint).Distinct()], ct);
     }
+
+    // The app's trackers that have a recent fix within 30 metres of where the car is now.
+    private async Task<HashSet<string>> PhoneTrackersAtCarAsync(
+        IServiceProvider services, int vehicleId, CancellationToken ct)
+    {
+        var vehicles = await services.GetRequiredService<IVehicleRepository>().GetAllAsync(ct);
+        var vehicle = vehicles.FirstOrDefault(v => v.Id == vehicleId);
+        var snapshot = await services.GetRequiredService<ITelemetryRepository>().GetMergedLatestAsync(vehicleId, ct);
+        var latitude = snapshot?.Latitude ?? vehicle?.ParkedLatitude;
+        var longitude = snapshot?.Longitude ?? vehicle?.ParkedLongitude;
+        if (latitude is not { } carLatitude || longitude is not { } carLongitude) return [];
+
+        var now = _clock.GetUtcNow().UtcDateTime;
+        var fixes = await services.GetRequiredService<IPhonePositionRepository>().GetFixesAsync(
+            vehicleId, now - PhoneProximity.MaxFixAge, now.AddMinutes(1), ct);
+        return fixes
+            .Where(f => PhoneProximity.IsAtCar(f, carLatitude, carLongitude, now))
+            .Select(f => f.TrackerId!)
+            .ToHashSet(StringComparer.Ordinal);
+    }
+
+    private static bool PhoneAtCar(ModelPushSubscription subscription, HashSet<string> trackersAtCar) =>
+        subscription.PhoneTrackerId is { Length: > 0 } tracker
+        && trackersAtCar.Contains(PhonePosition.TrackerPrefix + tracker);
 
     public void Dispose() => _httpClient.Dispose();
 }

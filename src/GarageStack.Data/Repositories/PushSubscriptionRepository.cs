@@ -13,7 +13,7 @@ public class PushSubscriptionRepository(AppDbContext db) : IPushSubscriptionRepo
     public async Task UpsertAsync(
         string endpoint, string p256DhKey, string authKey, IReadOnlyList<string>? excludedCategories,
         IReadOnlyList<string>? includedCategories, IReadOnlyDictionary<int, List<string>>? excludedCategoriesByVehicle,
-        string? timeZoneId,
+        string? timeZoneId, string? phoneTrackerId,
         CancellationToken ct = default)
     {
         var existing = await db.PushSubscriptions.FirstOrDefaultAsync(s => s.Endpoint == endpoint, ct);
@@ -28,7 +28,9 @@ public class PushSubscriptionRepository(AppDbContext db) : IPushSubscriptionRepo
             var vehicleExclusionsChanged = excludedCategoriesByVehicle is not null
                 && !VehicleCategoryExclusions.AreEqual(excludedCategoriesByVehicle, existing.ExcludedCategoriesByVehicle);
             var timeZoneChanged = timeZoneId is not null && existing.TimeZoneId != timeZoneId;
-            if (!keysChanged && !exclusionsChanged && !inclusionsChanged && !vehicleExclusionsChanged && !timeZoneChanged)
+            var trackerChanged = phoneTrackerId is not null && existing.PhoneTrackerId != phoneTrackerId;
+            if (!keysChanged && !exclusionsChanged && !inclusionsChanged && !vehicleExclusionsChanged
+                && !timeZoneChanged && !trackerChanged)
                 return;
 
             existing.P256DhKey = p256DhKey;
@@ -41,6 +43,8 @@ public class PushSubscriptionRepository(AppDbContext db) : IPushSubscriptionRepo
                 existing.ExcludedCategoriesByVehicle = new(excludedCategoriesByVehicle);
             if (timeZoneId is not null)
                 existing.TimeZoneId = timeZoneId;
+            if (phoneTrackerId is not null)
+                existing.PhoneTrackerId = phoneTrackerId;
             await db.SaveChangesAsync(ct);
             return;
         }
@@ -54,6 +58,7 @@ public class PushSubscriptionRepository(AppDbContext db) : IPushSubscriptionRepo
             IncludedCategories = [.. includedCategories ?? []],
             ExcludedCategoriesByVehicle = new(excludedCategoriesByVehicle ?? new Dictionary<int, List<string>>()),
             TimeZoneId = timeZoneId ?? "UTC",
+            PhoneTrackerId = phoneTrackerId,
         });
 
         try

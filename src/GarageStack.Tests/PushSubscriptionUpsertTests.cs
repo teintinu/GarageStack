@@ -62,6 +62,21 @@ public class PushSubscriptionUpsertTests
     }
 
     [Fact]
+    public async Task StoresTheDeviceTrackerId_SoItsPositionsCanHoldBackTheEngineStartPush()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var db = CreateDb();
+        var repo = new PushSubscriptionRepository(db);
+
+        await PushEndpoints.UpsertSubscriptionAsync(repo, new PushSubscribeRequest(
+            Endpoint, "p256dh", "auth", PhoneTrackerId: "abcdefgh12345678"), ct);
+        Assert.Equal("abcdefgh12345678", (await db.PushSubscriptions.SingleAsync(ct)).PhoneTrackerId);
+
+        await PushEndpoints.UpsertSubscriptionAsync(repo, new PushSubscribeRequest(Endpoint, "p256dh", "auth"), ct);
+        Assert.Equal("abcdefgh12345678", (await db.PushSubscriptions.SingleAsync(ct)).PhoneTrackerId);
+    }
+
+    [Fact]
     public async Task UpdatesTheKeysWhenTheBrowserRotatedThem()
     {
         var ct = TestContext.Current.CancellationToken;
@@ -229,8 +244,8 @@ public class PushSubscriptionUpsertTests
         var ct = TestContext.Current.CancellationToken;
         await using var db = CreateDb();
         var repo = new PushSubscriptionRepository(db);
-        await repo.UpsertAsync(Endpoint, "p256dh", "auth", null, null, null, null, ct);
-        await repo.UpsertAsync("https://push.example/other", "p256dh", "auth", null, null, null, null, ct);
+        await repo.UpsertAsync(Endpoint, "p256dh", "auth", null, null, null, null, null, ct);
+        await repo.UpsertAsync("https://push.example/other", "p256dh", "auth", null, null, null, null, null, ct);
 
         await repo.RemoveAsync([Endpoint, "https://push.example/unknown"], ct);
 

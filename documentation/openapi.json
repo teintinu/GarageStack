@@ -12745,6 +12745,12 @@
               "null",
               "string"
             ]
+          },
+          "phoneTrackerId": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

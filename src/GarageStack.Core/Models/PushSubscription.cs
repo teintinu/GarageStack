@@ -15,6 +15,12 @@ public class PushSubscription
     public string TimeZoneId { get; set; } = "UTC";
 
     /// <summary>
+    /// The random id this device's GPS recorder uploads its positions under, so the Worker can
+    /// tell whether this phone is at the car when an engine-start alert is due.
+    /// </summary>
+    public string? PhoneTrackerId { get; set; }
+
+    /// <summary>
     /// The notification types this device switched off (<see cref="NotificationCategories.Groups"/>).
     /// The checklist is kept per device, so each browser's subscription carries its own.
     /// </summary>
