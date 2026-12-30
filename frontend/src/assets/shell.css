@@ -144,11 +144,27 @@
   white-space: nowrap;
 }
 
-.mobile-topbar__version {
-  color: var(--color-text-muted);
-  font-size: 0.55rem;
-  opacity: 0.75;
-  white-space: nowrap;
+.mobile-topbar__vehicle-status--charging {
+  color: var(--color-primary);
+  animation: topbar-charging 1.5s ease-in-out infinite;
+}
+
+@keyframes topbar-charging {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mobile-topbar__vehicle-status--charging {
+    animation: none;
+    opacity: 1;
+  }
 }
 
 .mobile-topbar__actions {
@@ -183,6 +199,11 @@
 .topbar-status--active {
   color: var(--color-primary);
   border-color: var(--color-primary);
+}
+
+.topbar-status--unlocked {
+  color: var(--color-danger-text);
+  border-color: var(--color-danger-text);
 }
 
 .topbar-status--button {

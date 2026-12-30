@@ -475,6 +475,7 @@
     "plugInFirst": "Ligue o cabo de carregamento ao carro para iniciar o carregamento.",
     "confirmUnlockCable": "Destrancar?",
     "confirmUnlock": "Destrancar?",
+    "unlockBody": "Tem a certeza de que quer destrancar o carro?",
     "confirmStopCharging": "Parar?",
     "openBoot": "Abrir",
     "confirmOpenBoot": "Abrir?",

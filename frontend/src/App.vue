@@ -15,6 +15,7 @@ import UserAvatar from '@/components/UserAvatar.vue'
 import NotificationPanel from '@/components/NotificationPanel.vue'
 import CountBadge from '@/components/CountBadge.vue'
 import DemoBanner from '@/components/DemoBanner.vue'
+import DetailModal from '@/components/DetailModal.vue'
 import PwaInstallModal from '@/components/PwaInstallModal.vue'
 import VehicleSwitcher from '@/components/VehicleSwitcher.vue'
 import RefreshBar from '@/components/RefreshBar.vue'
@@ -39,7 +40,6 @@ import { useAvatarPaint } from '@/composables/useAvatarPaint'
 import { autoLockApi } from '@/services/autoLockApi'
 import { mayPlugIn } from '@/utils/vehicleType'
 import { homeMode } from '@/utils/homeMode'
-import { APP_VERSION } from '@/utils/appVersion'
 
 const isDemoMode = import.meta.env.VITE_DEMO_MODE === 'true'
 const demoControlsOpen = ref(false)
@@ -157,17 +157,49 @@ const lockState = computed(() => {
   if (!vehicleStore.activeVin) return null
   const locked = vehicleStatus.value?.isLocked
   if (locked === true) {
-    return { icon: 'lock', label: t('topbar.locked'), trying: false }
+    return { icon: 'lock', label: t('topbar.locked'), trying: false, unlocked: false }
   }
   if (locked === false) {
     return lockAttempting.value
-      ? { icon: 'lock', label: t('topbar.locking'), trying: true }
-      : { icon: 'lock-open', label: t('topbar.unlocked'), trying: false }
+      ? { icon: 'lock', label: t('topbar.locking'), trying: true, unlocked: true }
+      : { icon: 'lock-open', label: t('topbar.unlocked'), trying: false, unlocked: true }
   }
   return lockAttempting.value
-    ? { icon: 'lock', label: t('topbar.locking'), trying: true }
-    : { icon: 'lock', label: t('topbar.lockUnknown'), trying: false }
+    ? { icon: 'lock', label: t('topbar.locking'), trying: true, unlocked: false }
+    : { icon: 'lock', label: t('topbar.lockUnknown'), trying: false, unlocked: false }
 })
+
+const lockBusy = ref(false)
+const unlockConfirmOpen = ref(false)
+const lockActionLabel = computed(() =>
+  vehicleStatus.value?.isLocked === true ? t('control.unlock') : t('control.lock'),
+)
+
+async function sendLock(value: 'True' | 'False') {
+  const vin = vehicleStore.activeVin
+  if (!vin || lockBusy.value) return
+  lockBusy.value = true
+  try {
+    const sent = await sendVehicleCommand(vin, 'lock', value)
+    if (sent) lockAttempting.value = value === 'True'
+  } finally {
+    lockBusy.value = false
+  }
+}
+
+function handleLockClick() {
+  if (!vehicleStore.activeVin || lockBusy.value) return
+  if (vehicleStatus.value?.isLocked === true) {
+    unlockConfirmOpen.value = true
+    return
+  }
+  void sendLock('True')
+}
+
+async function confirmUnlock() {
+  unlockConfirmOpen.value = false
+  await sendLock('False')
+}
 
 watch(
   [() => vehicleStore.activeVin, () => auth.isAuthenticated, () => vehicleStatus.value?.isLocked],
@@ -349,21 +381,24 @@ watch(
       </button>
       <div v-if="route.name === 'home' && vehicleStore.activeVin" class="mobile-topbar__vehicle">
         <span class="mobile-topbar__vehicle-name">Fumaresia</span>
-        <span v-if="activeVehicleModeLabel" class="mobile-topbar__vehicle-status">
+        <span
+          v-if="activeVehicleModeLabel"
+          class="mobile-topbar__vehicle-status"
+          :class="{ 'mobile-topbar__vehicle-status--charging': activeVehicleMode === 'charging' }"
+        >
           {{ activeVehicleModeLabel }}
         </span>
       </div>
       <!-- The page's heading, info button and caption, which ViewHeader moves here on a phone. -->
       <div id="mobile-topbar-title" class="mobile-topbar__title" />
       <div class="mobile-topbar__actions">
-        <span v-if="APP_VERSION" class="mobile-topbar__version">{{ APP_VERSION }}</span>
         <!-- The page's own buttons, which ViewHeader moves here on a phone. -->
         <div id="mobile-topbar-page-actions" class="mobile-topbar__slot" />
         <span class="mobile-topbar__indicators">
           <button
             v-if="vehicleStore.activeVin"
             type="button"
-            class="topbar-status topbar-status--button"
+            class="topbar-status topbar-status--button topbar-status--climate"
             :class="{ 'topbar-status--active': climateActive }"
             :disabled="climateBusy || (!climateActive && !climateCanActivate)"
             :aria-pressed="climateActive"
@@ -373,19 +408,21 @@ watch(
           >
             <font-awesome-icon icon="snowflake" :spin="climateActive" />
           </button>
-          <span
+          <button
             v-if="lockState"
-            class="topbar-status"
+            type="button"
+            class="topbar-status topbar-status--button topbar-status--lock"
             :class="{
-              'topbar-status--active': lockState.trying,
+              'topbar-status--unlocked': lockState.unlocked,
               'topbar-status--locked': vehicleStatus?.isLocked === true,
             }"
-            role="img"
-            :aria-label="lockState.label"
-            :title="lockState.label"
+            :disabled="lockBusy"
+            :aria-label="lockActionLabel"
+            :title="lockActionLabel"
+            @click="handleLockClick"
           >
             <font-awesome-icon :icon="lockState.icon" :shake="lockState.trying" />
-          </span>
+          </button>
         </span>
       </div>
       <!-- The car's data being fetched; the open menu shows it on its Refresh button instead. -->
@@ -559,6 +596,28 @@ watch(
       @close="demoControlsOpen = false"
     />
     <AccountModal :open="accountOpen" @close="accountOpen = false" @logout="logout" />
+    <DetailModal
+      :open="unlockConfirmOpen"
+      :title="t('control.confirmUnlock')"
+      @close="unlockConfirmOpen = false"
+    >
+      <p class="text-muted">{{ t('control.unlockBody') }}</p>
+      <template #footer>
+        <button type="button" class="btn btn-outline-secondary" @click="unlockConfirmOpen = false">
+          {{ t('common.cancel') }}
+        </button>
+        <button
+          type="button"
+          class="btn btn-primary"
+          data-test="unlock-confirm"
+          :disabled="lockBusy"
+          @click="confirmUnlock"
+        >
+          <font-awesome-icon icon="lock-open" />
+          {{ t('control.unlock') }}
+        </button>
+      </template>
+    </DetailModal>
     <PwaInstallModal />
   </div>
 </template>

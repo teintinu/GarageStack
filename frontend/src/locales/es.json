@@ -475,6 +475,7 @@
     "plugInFirst": "Conecta el coche para empezar a cargar.",
     "confirmUnlockCable": "¿Desbloquear?",
     "confirmUnlock": "¿Desbloquear?",
+    "unlockBody": "¿Seguro que quieres desbloquear el coche?",
     "confirmStopCharging": "¿Detener?",
     "openBoot": "Abrir el maletero",
     "confirmOpenBoot": "¿Abrir?",

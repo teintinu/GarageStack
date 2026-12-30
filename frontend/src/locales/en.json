@@ -475,6 +475,7 @@
     "plugInFirst": "Plug the car in to start charging.",
     "confirmUnlockCable": "Unlock?",
     "confirmUnlock": "Unlock?",
+    "unlockBody": "Are you sure you want to unlock the car?",
     "confirmStopCharging": "Stop?",
     "openBoot": "Open",
     "confirmOpenBoot": "Open?",

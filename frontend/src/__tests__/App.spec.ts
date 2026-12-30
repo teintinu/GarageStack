@@ -23,6 +23,7 @@ const vehicle = vi.hoisted(() => ({
   active: null as { id: number } | null,
   status: null as {
     isAvailable: boolean | null
+    isCharging?: boolean | null
     climateOn?: boolean | null
     isLocked?: boolean | null
   } | null,
@@ -137,6 +138,12 @@ vi.mock('@/components/PwaInstallModal.vue', () => ({ default: { render: () => nu
 
 const i18n = createI18n({ legacy: false, locale: 'en', missingWarn: false, fallbackWarn: false })
 const Page = defineComponent({ render: () => null })
+const DetailModalStub = defineComponent({
+  props: { open: Boolean, title: String },
+  emits: ['close'],
+  template:
+    '<div v-if="open" class="detail-modal-stub"><h3>{{ title }}</h3><slot /><slot name="footer" /></div>',
+})
 
 beforeEach(() => {
   autoLock.get.mockReset()
@@ -172,6 +179,7 @@ async function mountAt(path: string) {
         SidebarStatus: true,
         NotificationPanel: true,
         DemoBanner: true,
+        DetailModal: DetailModalStub,
         PwaInstallModal: true,
       },
     },
@@ -239,6 +247,15 @@ describe('App top bar', () => {
     const wrapper = await mountAt('/')
 
     expect(wrapper.find('.mobile-topbar__vehicle-name').text()).toBe('Fumaresia')
+    expect(wrapper.find('.mobile-topbar__version').exists()).toBe(false)
+  })
+
+  it('animates the charging word in the topbar', async () => {
+    live.state!.activeVin = 'FAKEVN00000000001'
+    vehicle.status = { isAvailable: true, isCharging: true, isLocked: true }
+    const wrapper = await mountAt('/')
+
+    expect(wrapper.find('.mobile-topbar__vehicle-status--charging').exists()).toBe(true)
   })
 
   it('spins the climate icon when the car is being climatised', async () => {
@@ -260,9 +277,10 @@ describe('App top bar', () => {
     const wrapper = await mountAt('/')
     await flushPromises()
 
-    const icon = wrapper.find('.topbar-status--active font-awesome-icon-stub')
+    const icon = wrapper.find('.topbar-status--lock font-awesome-icon-stub')
     expect(icon.attributes('icon')).toBe('lock')
     expect(icon.attributes('shake')).toBe('true')
+    expect(wrapper.find('.topbar-status--unlocked').exists()).toBe(true)
   })
 
   it('starts the maximum climate from the topbar icon', async () => {
@@ -272,7 +290,7 @@ describe('App top bar', () => {
     vehicle.status = { isAvailable: true, climateOn: false, isLocked: true }
     const wrapper = await mountAt('/')
 
-    await wrapper.find('.topbar-status--button').trigger('click')
+    await wrapper.find('.topbar-status--climate').trigger('click')
     await flushPromises()
 
     expect(climateRun.startMax).toHaveBeenCalledWith('FAKEVN00000000001')
@@ -286,11 +304,46 @@ describe('App top bar', () => {
     const wrapper = await mountAt('/')
     climateRun.fetchRun.mockClear()
 
-    await wrapper.find('.topbar-status--button').trigger('click')
+    await wrapper.find('.topbar-status--climate').trigger('click')
     await flushPromises()
 
     expect(vehicleCommand.send).toHaveBeenCalledWith('FAKEVN00000000001', 'climate', 'off')
     expect(climateRun.fetchRun).toHaveBeenCalledWith('FAKEVN00000000001')
+  })
+
+  it('locks the car immediately from the red unlocked icon', async () => {
+    session.authenticated = true
+    vehicle.active = { id: 7 }
+    live.state!.activeVin = 'FAKEVN00000000001'
+    vehicle.status = { isAvailable: true, climateOn: false, isLocked: false }
+    const wrapper = await mountAt('/')
+
+    expect(wrapper.find('.topbar-status--unlocked').exists()).toBe(true)
+    await wrapper.find('.topbar-status--lock').trigger('click')
+    await flushPromises()
+
+    expect(vehicleCommand.send).toHaveBeenCalledWith('FAKEVN00000000001', 'lock', 'True')
+    expect(wrapper.find('[data-test="unlock-confirm"]').exists()).toBe(false)
+  })
+
+  it('asks before unlocking a locked car from the green icon', async () => {
+    session.authenticated = true
+    vehicle.active = { id: 7 }
+    live.state!.activeVin = 'FAKEVN00000000001'
+    vehicle.status = { isAvailable: true, climateOn: false, isLocked: true }
+    const wrapper = await mountAt('/')
+
+    await wrapper.find('.topbar-status--lock').trigger('click')
+    await flushPromises()
+
+    expect(vehicleCommand.send).not.toHaveBeenCalled()
+    const confirm = wrapper.find('[data-test="unlock-confirm"]')
+    expect(confirm.exists()).toBe(true)
+
+    await confirm.trigger('click')
+    await flushPromises()
+
+    expect(vehicleCommand.send).toHaveBeenCalledWith('FAKEVN00000000001', 'lock', 'False')
   })
 
   it('shows both indicators while the car is charging', async () => {
