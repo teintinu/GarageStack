@@ -1106,6 +1106,11 @@ body,
     display: none;
   }
 
+  /* On a phone, pulling the page down is the refresh; no separate refresh icon in the drawer. */
+  .sidebar-refresh-btn {
+    display: none;
+  }
+
   /* With its heading, caption and actions in the top bar, a page's own row would be an empty band
      above the first card. */
   .view-header:not(:has(.view-header__caption, .view-header__actions > *)) {
