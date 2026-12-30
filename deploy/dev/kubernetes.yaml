@@ -1,0 +1,131 @@
+# GarageStack dev isolado em modo demonstração oficial. A API usa banco em
+# memória, MQTT sintético e dados de demonstração; não há Postgres, Mosquitto,
+# Worker, gateway SAIC, credenciais SAIC nem comandos a um carro real.
+# Namespace, ServiceAccount e NetworkPolicies vêm de
+# hostinger-platform/infra/k8s/dev.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: garagestack-api
+  namespace: garagestack-dev
+  labels:
+    app.kubernetes.io/name: garagestack-api
+    hostinger-platform.io/workload: "true"
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: garagestack-api
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: garagestack-api
+        hostinger-platform.io/workload: "true"
+        hostinger-platform.io/allow-edge: "true"
+    spec:
+      serviceAccountName: dev-workload
+      automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: ghcr-pull
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1654
+        runAsGroup: 1654
+        fsGroup: 1654
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: api
+          image: ghcr.io/teintinu/garagestack-api:dev
+          imagePullPolicy: IfNotPresent
+          command: ["dotnet", "GarageStack.Api.dll"]
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: ASPNETCORE_ENVIRONMENT
+              value: Production
+            - name: ASPNETCORE_HTTP_PORTS
+              value: "8080"
+            - name: DEMO_MODE
+              value: "true"
+            - name: DEMO_SECOND_VEHICLE
+              value: "false"
+            - name: RDW_ENABLED
+              value: "true"
+            - name: AUTH_USERNAME
+              value: demo
+            - name: AUTH_PASSWORD
+              value: demo
+            - name: CORS_ORIGIN
+              value: https://dev.fumaresia.teintinu.com
+            - name: RATE_LIMIT_GLOBAL_PER_MINUTE
+              value: "2000"
+            - name: DEBUG_LOGS
+              value: "false"
+            - name: NOTIFICATION_LANGUAGE
+              value: pt
+            - name: HOME
+              value: /tmp
+            - name: TMPDIR
+              value: /tmp
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            failureThreshold: 12
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 20
+            periodSeconds: 20
+            failureThreshold: 5
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 1Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: logs
+              mountPath: /app/logs
+            - name: keys
+              mountPath: /app/keys
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: logs
+          emptyDir: {}
+        - name: keys
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: garagestack-dev-api
+  namespace: garagestack-dev
+  labels:
+    app.kubernetes.io/name: garagestack-api
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: garagestack-api
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
