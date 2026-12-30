@@ -40,12 +40,6 @@
   margin-left: auto;
 }
 
-@media (width <= 767px) {
-  .sidebar-notif-btn {
-    display: none;
-  }
-}
-
 /* The notification panel (NotificationPanel.vue): a DetailModal with the settings dialog's tabs,
    so only what its list adds is here. The bell that opens it is styled above. */
 
