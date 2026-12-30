@@ -16,6 +16,7 @@
 #   VITE_APP_VERSION / APP_VERSION   version stamped into builds (default 0.38.1)
 #   CONTROL_PLANE, WORKER            node host names
 #   SSH_CONTAINER, SERVER_USER, SSH_KEY
+#   SSH_MODE=container|host, SSH_BIND_ADDRESS, VERIFY_RESOLVE
 #   GARAGESTACK_HOST                 public host to verify
 #   DOCKER_SAVE_TIMEOUT, IMAGE_IMPORT_TIMEOUT, VERIFY_TIMEOUT  seconds
 set -euo pipefail
@@ -31,6 +32,11 @@ SSH_CONTAINER="${SSH_CONTAINER:-teintinu-net-app-1}"
 SERVER_USER="${SERVER_USER:-root}"
 SSH_KEY="${SSH_KEY:-/data/ssh/id_ed25519}"
 HOST="${GARAGESTACK_HOST:-fumaresia.teintinu.com}"
+SSH_MODE="${SSH_MODE:-container}"
+SSH_BIND_ADDRESS="${SSH_BIND_ADDRESS:-}"
+HOST_SSH_KEY="${HOST_SSH_KEY:-$ROOT/.llm-tmp/id_ed25519}"
+HOST_KNOWN_HOSTS="${HOST_KNOWN_HOSTS:-$ROOT/.llm-tmp/known_hosts}"
+VERIFY_RESOLVE="${VERIFY_RESOLVE:-}"
 DOCKER_SAVE_TIMEOUT="${DOCKER_SAVE_TIMEOUT:-900}"
 IMAGE_IMPORT_TIMEOUT="${IMAGE_IMPORT_TIMEOUT:-600}"
 VERIFY_TIMEOUT="${VERIFY_TIMEOUT:-180}"
@@ -70,6 +76,20 @@ require curl
 require openssl
 docker inspect "$SSH_CONTAINER" >/dev/null 2>&1 || die "Container $SSH_CONTAINER nao esta rodando."
 
+if [ "$SSH_MODE" = "host" ]; then
+  # Some networks route the VPN interface over the VPS addresses. The direct physical interface
+  # still reaches them, so host mode binds SSH to en0 (or SSH_BIND_ADDRESS) instead of going
+  # through the manager container.
+  if [ -z "$SSH_BIND_ADDRESS" ] && command -v ipconfig >/dev/null 2>&1; then
+    SSH_BIND_ADDRESS="$(ipconfig getifaddr en0 2>/dev/null || true)"
+  fi
+  [ -s "$HOST_SSH_KEY" ] || docker cp "$SSH_CONTAINER:/data/ssh/id_ed25519" "$HOST_SSH_KEY" >/dev/null
+  [ -s "$HOST_KNOWN_HOSTS" ] || docker cp "$SSH_CONTAINER:/data/ssh/known_hosts" "$HOST_KNOWN_HOSTS" >/dev/null
+  chmod 600 "$HOST_SSH_KEY" "$HOST_KNOWN_HOSTS" 2>/dev/null || true
+  export SSH_MODE SSH_BIND_ADDRESS SSH_KEY="$HOST_SSH_KEY"
+  export KNOWN_HOSTS="$HOST_KNOWN_HOSTS"
+fi
+
 DOTNET="${DOTNET:-}"
 if [ -z "$DOTNET" ]; then
   if [ -x "$ROOT/.llm-tmp/dotnet/dotnet" ]; then DOTNET="$ROOT/.llm-tmp/dotnet/dotnet"; else DOTNET="dotnet"; fi
@@ -87,10 +107,19 @@ if [ -x "$ROOT/.llm-tmp/bin/pnpm" ]; then PNPM="$ROOT/.llm-tmp/bin/pnpm"; else P
 
 ssh_node() {
   local host="$1"; shift
-  docker exec -i "$SSH_CONTAINER" ssh -T \
-    -o BatchMode=yes -o StrictHostKeyChecking=yes \
-    -o UserKnownHostsFile=/data/ssh/known_hosts -o ConnectTimeout=20 \
-    -i "$SSH_KEY" "${SERVER_USER}@${host}" "$@"
+  if [ "$SSH_MODE" = "host" ]; then
+    local bind_args=()
+    [ -n "$SSH_BIND_ADDRESS" ] && bind_args=(-b "$SSH_BIND_ADDRESS")
+    ssh -T "${bind_args[@]}" \
+      -o BatchMode=yes -o StrictHostKeyChecking=yes \
+      -o UserKnownHostsFile="$HOST_KNOWN_HOSTS" -o ConnectTimeout=20 \
+      -i "$HOST_SSH_KEY" "${SERVER_USER}@${host}" "$@"
+  else
+    docker exec -i "$SSH_CONTAINER" ssh -T \
+      -o BatchMode=yes -o StrictHostKeyChecking=yes \
+      -o UserKnownHostsFile="${KNOWN_HOSTS:-/data/ssh/known_hosts}" -o ConnectTimeout=20 \
+      -i "$SSH_KEY" "${SERVER_USER}@${host}" "$@"
+  fi
 }
 
 if [ "$skip_tests" = false ]; then
@@ -166,10 +195,26 @@ import_image_on_nodes() {
     local ok=false
     for attempt in 1 2 3; do
       log "Importando $image em $host (tentativa $attempt)"
-      if run_with_timeout "$IMAGE_IMPORT_TIMEOUT" docker exec -i "$SSH_CONTAINER" ssh -T \
-        -o BatchMode=yes -o StrictHostKeyChecking=yes \
-        -o UserKnownHostsFile=/data/ssh/known_hosts -o ConnectTimeout=20 \
-        -i "$SSH_KEY" "${SERVER_USER}@${host}" 'k3s ctr images import -' < "$tar"; then
+      if [ "$SSH_MODE" = "host" ]; then
+        local bind_args=()
+        [ -n "$SSH_BIND_ADDRESS" ] && bind_args=(-b "$SSH_BIND_ADDRESS")
+        import_ok=false
+        if run_with_timeout "$IMAGE_IMPORT_TIMEOUT" ssh -T "${bind_args[@]}" \
+          -o BatchMode=yes -o StrictHostKeyChecking=yes \
+          -o UserKnownHostsFile="$HOST_KNOWN_HOSTS" -o ConnectTimeout=20 \
+          -i "$HOST_SSH_KEY" "${SERVER_USER}@${host}" 'k3s ctr images import -' < "$tar"; then
+          import_ok=true
+        fi
+      else
+        import_ok=false
+        if run_with_timeout "$IMAGE_IMPORT_TIMEOUT" docker exec -i "$SSH_CONTAINER" ssh -T \
+          -o BatchMode=yes -o StrictHostKeyChecking=yes \
+          -o UserKnownHostsFile="${KNOWN_HOSTS:-/data/ssh/known_hosts}" -o ConnectTimeout=20 \
+          -i "$SSH_KEY" "${SERVER_USER}@${host}" 'k3s ctr images import -' < "$tar"; then
+          import_ok=true
+        fi
+      fi
+      if [ "$import_ok" = true ]; then
         if ssh_node "$host" "k3s ctr images ls | grep -F '$digest' >/dev/null"; then
           ok=true
           break
@@ -201,13 +246,32 @@ done
 log "Aplicando o manifesto e reiniciando os workloads"
 GARAGESTACK_HOST="$HOST" "$ROOT/deploy/deploy-k8s.sh"
 
+http_get() {
+  local output="$1" url="$2"
+  if [ -n "$VERIFY_RESOLVE" ]; then
+    curl -sS -m 15 --resolve "$HOST:443:$VERIFY_RESOLVE" -o "$output" -w '%{http_code}' "$url" 2>/dev/null || true
+  else
+    curl -sS -m 15 -o "$output" -w '%{http_code}' "$url" 2>/dev/null || true
+  fi
+}
+
 if [ "$verify" = true ]; then
   log "Verificando https://$HOST"
   code="000"
   deadline=$((SECONDS + VERIFY_TIMEOUT))
   while [ "$SECONDS" -lt "$deadline" ]; do
-    code="$(curl -sS -m 15 -o "$ROOT/.llm-tmp/served-index.html" -w '%{http_code}' "https://$HOST/" || true)"
-    ready="$(curl -sS -m 15 -o /dev/null -w '%{http_code}' "https://$HOST/ready" || true)"
+    code="$(http_get "$ROOT/.llm-tmp/served-index.html" "https://$HOST/")"
+    ready="$(http_get /dev/null "https://$HOST/ready")"
+    if [ "$ready" != "200" ] || [ "$code" != "200" ]; then
+      # A VPN route or local DNS failure does not mean the deployed site is down. Ask the
+      # control plane, which is on the same network as the ingress, before declaring failure.
+      remote_ready="$(ssh_node "$CONTROL_PLANE" "curl -sS -m 15 -o /dev/null -w '%{http_code}' https://$HOST/ready" 2>/dev/null || true)"
+      if [ "$remote_ready" = "200" ]; then
+        code="$(ssh_node "$CONTROL_PLANE" "curl -sS -m 15 -o /dev/null -w '%{http_code}' https://$HOST/" 2>/dev/null || true)"
+        ready="$remote_ready"
+        ssh_node "$CONTROL_PLANE" "curl -sS -m 15 https://$HOST/" > "$ROOT/.llm-tmp/served-index.html" 2>/dev/null || true
+      fi
+    fi
     if [ "$ready" = "200" ] && [ "$code" = "200" ]; then break; fi
     sleep 4
   done

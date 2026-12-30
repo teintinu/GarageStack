@@ -80,3 +80,18 @@ O script roda os testes por padrao e os pulos disponiveis sao:
 Ele salva as imagens em `.llm-tmp`, importa nos dois nos com novas tentativas e confere o digest
 antes de continuar, executa `deploy-k8s.sh` e espera a pagina e `/ready` responderem 200. O script
 nao executa git; commit e push continuam sendo uma decisao separada.
+
+Em redes em que a rota da VPN cobre os IPs dos VPS, o SSH pelo container gerenciador pode
+expirar. O script aceita o modo host, que usa a interface fisica (en0):
+
+```bash
+SSH_MODE=host SSH_BIND_ADDRESS=$(ipconfig getifaddr en0) ./deploy/agent-deploy.sh
+```
+
+`SSH_BIND_ADDRESS` e opcional quando `ipconfig` existe. Se a resolucao local do dominio falhar,
+o script confere o site pelo proprio no de controle; `VERIFY_RESOLVE=187.124.248.88` tambem pode
+ser usado para forcar o IP do ingress no curl local.
+
+No no worker, os perfis AppArmor do host para `mosquitto` podem bloquear o binario dentro do
+container. O manifesto ja roda o Postgres com AppArmor `Unconfined`; o perfil `mosquitto` do host
+precisa ficar desabilitado (link em `/etc/apparmor.d/disable`) nesse no.

@@ -32,6 +32,9 @@ SSH_CONTAINER="${SSH_CONTAINER:-teintinu-net-app-1}"
 SERVER_USER="${SERVER_USER:-root}"
 SERVER_HOST="${SERVER_HOST:-srv1550081.hstgr.cloud}"
 SSH_KEY="${SSH_KEY:-/data/ssh/id_ed25519}"
+SSH_MODE="${SSH_MODE:-container}"
+SSH_BIND_ADDRESS="${SSH_BIND_ADDRESS:-}"
+KNOWN_HOSTS="${KNOWN_HOSTS:-/data/ssh/known_hosts}"
 NAMESPACE="${NAMESPACE:-garagestack}"
 DNS_RECONCILE="${DNS_RECONCILE:-1}"
 
@@ -112,10 +115,19 @@ TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$TMP_DIR"' EXIT
 
 remote() {
-  docker exec -i "$SSH_CONTAINER" ssh -T \
-    -o BatchMode=yes -o StrictHostKeyChecking=yes \
-    -o UserKnownHostsFile=/data/ssh/known_hosts -o ConnectTimeout=20 \
-    -i "$SSH_KEY" "$SERVER_USER@$SERVER_HOST" "$@"
+  if [ "$SSH_MODE" = "host" ]; then
+    local bind_args=()
+    [ -n "$SSH_BIND_ADDRESS" ] && bind_args=(-b "$SSH_BIND_ADDRESS")
+    ssh -T "${bind_args[@]}" \
+      -o BatchMode=yes -o StrictHostKeyChecking=yes \
+      -o UserKnownHostsFile="$KNOWN_HOSTS" -o ConnectTimeout=20 \
+      -i "$SSH_KEY" "$SERVER_USER@$SERVER_HOST" "$@"
+  else
+    docker exec -i "$SSH_CONTAINER" ssh -T \
+      -o BatchMode=yes -o StrictHostKeyChecking=yes \
+      -o UserKnownHostsFile="$KNOWN_HOSTS" -o ConnectTimeout=20 \
+      -i "$SSH_KEY" "$SERVER_USER@$SERVER_HOST" "$@"
+  fi
 }
 
 require() { command -v "$1" >/dev/null 2>&1 || die "Comando obrigatorio nao encontrado: $1"; }

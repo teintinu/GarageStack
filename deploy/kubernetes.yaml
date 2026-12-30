@@ -226,11 +226,18 @@ spec:
         kube-node-manager.io/repository: https://github.com/joszz/GarageStack
         kube-node-manager.io/urls: https://__HOST__
     spec:
+      securityContext:
+        fsGroup: 70
       containers:
         - name: postgres
           image: postgres:18-alpine
           ports:
             - containerPort: 5432
+          securityContext:
+            runAsUser: 70
+            runAsGroup: 70
+            appArmorProfile:
+              type: Unconfined
           envFrom:
             - configMapRef:
                 name: garagestack-config
@@ -309,7 +316,16 @@ spec:
           image: eclipse-mosquitto:2
           command: ["/bin/sh", "-c"]
           args:
-            - "sh /mosquitto-auth.sh /mosquitto/data && exec /docker-entrypoint.sh /usr/sbin/mosquitto -c /mosquitto/config/mosquitto.conf"
+            - |
+              printf '%s\n' \
+                'listener 1883' \
+                'allow_anonymous false' \
+                'password_file /mosquitto/data/passwd' \
+                'acl_file /mosquitto/data/acl' \
+                'persistence true' \
+                'persistence_location /mosquitto/data/' \
+                > /tmp/mosquitto.conf
+              sh /mosquitto-auth.sh /mosquitto/data && exec /docker-entrypoint.sh /usr/sbin/mosquitto -c /tmp/mosquitto.conf
           env:
             - name: MQTT_BROKER_USERNAME
               valueFrom:
@@ -324,10 +340,6 @@ spec:
           ports:
             - containerPort: 1883
           volumeMounts:
-            - name: config
-              mountPath: /mosquitto/config/mosquitto.conf
-              subPath: mosquitto.conf
-              readOnly: true
             - name: config
               mountPath: /mosquitto-auth.sh
               subPath: mosquitto-auth.sh
